@@ -1,0 +1,10 @@
+# Build artifacts
+build/
+sxb.bin
+
+# Editor files
+*.swp
+*.swo
+*~
+.DS_Store
+webide/*.py

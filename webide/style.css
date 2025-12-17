@@ -1,0 +1,831 @@
+/* Definieer CSS-variabelen voor thema-kleuren */
+:root {
+  --primary-color: #28a745; /* Groene kleur */
+  --primary-color-hover: #218838;
+  --primary-color-disabled: #cccccc;
+  --input-border-color: #ccc;
+  --input-focus-border-color: #28a745;
+  --input-focus-shadow-color: rgba(40, 167, 69, 0.5);
+}
+
+/* Basis reset voor marges en padding */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Basis stijlen voor de body */
+body {
+  font-family: Arial, sans-serif;
+  line-height: 1.5;
+  background-color: #f4f4f4;
+  color: #333;
+  padding: 20px;
+}
+
+.main {
+  min-height: 80vh;
+  display: grid;
+  grid-template-areas: "header" "main" "left-sidebar" "footer";     
+  gap: 1rem;
+}
+
+@media (min-width: 600px) {
+  .main {
+    grid-template: "header           header             header"         min-content
+                   "left-sidebar     main               main"  1fr
+                   "left-sidebar           footer             footer"         min-content
+               / minmax(auto, 250px) minmax(250px, 1fr) minmax(auto, 250px);    
+  }
+}
+
+main {
+  grid-area: main;
+  display: flex;
+  gap: 1rem;
+  min-height: 0; /* Allow flex items to shrink */
+}
+
+.editor-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.memory-sidebar {
+  width: 380px;
+  background: #23272e;
+  border-left: 1px solid #222;
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  box-shadow: -2px 0 8px rgba(0,0,0,0.04);
+}
+
+header {
+  grid-area: header;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ccc;
+  padding: 10px 20px;
+  color: white;
+}
+
+.header-logo svg {
+  height: 96px;
+  width: 96px;
+}
+
+.header-nav {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.header-nav .toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.step-status {
+  margin-left: 0.5rem;
+  font-size: 0.9rem;
+  color: #333;
+  font-family: 'Courier New', monospace;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 3px;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transition: background-color 0.3s ease;
+}
+
+.status-dot.disconnected {
+  background-color: #dc3545;
+}
+
+.status-dot.connected {
+  background-color: #28a745;
+}
+
+.status-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.nav-button {
+  background-color: #575757;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.nav-button:hover {
+  background-color: #777;
+}
+
+.left-sidebar {
+  grid-area: left-sidebar;
+}
+
+main {
+  grid-area: main;
+  overflow-y: scroll;
+  max-height: 80vh;
+}
+
+main p:not(:first-of-type) {
+  margin-top: .5rem;
+}
+
+
+footer {
+  grid-area: footer;
+}
+
+.input-group {
+  display: flex;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+/* Stijlen voor de input in de input-groep */
+.input-group .input {
+  flex: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+
+/* Stijlen voor de knop in de input-groep */
+.input-group .button {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* Algemene stijlen voor knoppen */
+.button {
+  display: inline-block;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  background-color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.3s ease;
+}
+
+.button.secondary {
+  background-color: #6c757d;
+  border-color: #6c757d;
+}
+
+.button.secondary:hover {
+  background-color: #5a6268;
+}
+
+.button:hover {
+  background-color: var(--primary-color-hover);
+}
+
+.button:disabled {
+  background-color: var(--primary-color-disabled);
+  cursor: not-allowed;
+}
+
+.input {
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid var(--input-border-color);
+  border-radius: 4px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--input-focus-border-color);
+  box-shadow: 0 0 5px var(--input-focus-shadow-color);
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.reg {
+  display: inline-block;
+  width: 30px;
+}
+
+.status-info {
+  margin-left: 40px;
+}
+
+#output {
+  width: 100%;
+  word-wrap: break-word;
+}
+
+/* Assembly Editor Styles */
+.editor-container {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.editor-header {
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editor-header h3 {
+  margin: 0;
+  color: #333;
+}
+
+.editor-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.address-input {
+  width: 150px;
+  font-family: 'Courier New', monospace;
+}
+
+.assembly-editor {
+  width: 100%;
+  height: 300px;
+  border: 1px solid #ddd;
+  outline: none;
+  padding: 15px;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  background: #fafafa;
+  overflow-y: auto;
+  white-space: pre;
+  word-wrap: normal;
+  overflow-wrap: normal;
+}
+
+.assembly-output {
+  border-top: 1px solid #ddd;
+  padding: 15px;
+  background: #f8f9fa;
+}
+
+.assembly-output h4 {
+  margin: 0 0 10px 0;
+  color: #333;
+}
+
+#assemblyResult {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* Syntax Highlighting */
+.syntax-opcode {
+  color: #0000ff;
+  font-weight: bold;
+}
+
+.syntax-register {
+  color: #008000;
+  font-weight: bold;
+}
+
+.syntax-immediate {
+  color: #ff6600;
+}
+
+.syntax-address {
+  color: #800080;
+}
+
+.syntax-comment {
+  color: #808080;
+  font-style: italic;
+}
+
+.syntax-label {
+  color: #000080;
+  font-weight: bold;
+}
+
+.syntax-directive {
+  color: #800000;
+  font-weight: bold;
+}
+
+.syntax-string {
+  color: #008080;
+}
+
+.output-container {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.output-container h3 {
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+  padding: 15px;
+  margin: 0;
+  color: #333;
+}
+
+.output-container #output {
+  padding: 15px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.error {
+  color: #dc3545;
+}
+
+.success {
+  color: #28a745;
+}
+
+.warning {
+  color: #ffc107;
+}
+
+/* Info Response Styling */
+.info-response {
+  background: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 12px;
+  margin: 8px 0;
+}
+
+.info-response table {
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+
+.info-response table td {
+  padding: 4px 12px 4px 0;
+}
+
+.info-response table td:first-child {
+  color: #666;
+}
+
+.info-response table td:last-child {
+  color: #28a745;
+  font-weight: bold;
+}
+
+/* Dialog Styles */
+.info-dialog {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  padding: 0;
+  max-width: 500px;
+  width: 90%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+.info-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--primary-color);
+  color: white;
+  border-radius: 8px 8px 0 0;
+}
+
+.dialog-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dialog-close {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.dialog-close:hover {
+  opacity: 1;
+}
+
+.dialog-content {
+  padding: 20px;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+}
+
+.dialog-content table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dialog-content table tr {
+  border-bottom: 1px solid #eee;
+}
+
+.dialog-content table tr:last-child {
+  border-bottom: none;
+}
+
+.dialog-content table td {
+  padding: 10px 8px;
+}
+
+.dialog-content table td:first-child {
+  color: #666;
+  width: 50%;
+}
+
+.dialog-content table td:last-child {
+  color: var(--primary-color);
+  font-weight: bold;
+  text-align: right;
+}
+
+.dialog-content .raw-data {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #ddd;
+  font-size: 11px;
+  color: #888;
+  word-break: break-all;
+}
+
+.dialog-footer {
+  padding: 16px 20px;
+  background: #f8f9fa;
+  border-top: 1px solid #ddd;
+  border-radius: 0 0 8px 8px;
+  text-align: right;
+}
+
+/* Memory Viewer Styles */
+.memory-viewer-container {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.memory-viewer-header {
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.memory-viewer-header h3 {
+  margin: 0;
+  color: #333;
+}
+
+.memory-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.memory-controls select {
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid var(--input-border-color);
+  border-radius: 4px;
+}
+
+/* Memory Dialog - REMOVED, now using sidebar */
+
+.memory-header {
+  padding: 16px 20px 0 20px;
+  color: #fff;
+}
+
+.memory-controls-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 15px 20px;
+  background: #23272e;
+  border-bottom: 1px solid #333;
+  flex-wrap: wrap;
+}
+
+.memory-controls-bar select {
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid var(--input-border-color);
+  border-radius: 4px;
+}
+
+.memory-controls-bar .address-input {
+  width: 120px;
+}
+
+/* View Toggle Buttons */
+.view-toggle {
+  display: flex;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.toggle-btn {
+  padding: 8px 16px;
+  border: none;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  transition: all 0.2s ease;
+}
+
+.toggle-btn:first-child {
+  border-right: 1px solid #ccc;
+}
+
+.toggle-btn:hover:not(.active) {
+  background: #e9ecef;
+}
+
+.toggle-btn.active {
+  background: var(--primary-color);
+  color: white;
+}
+}
+
+.toggle-btn.active {
+  background: var(--primary-color);
+  color: white;
+}
+
+.memory-sidebar .memory-viewer {
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: none;
+  overflow-y: auto;
+  background: #1e1e1e;
+  border-radius: 0 0 4px 4px;
+}
+
+.memory-viewer {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  padding: 15px;
+  overflow-x: auto;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  min-height: 200px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.memory-placeholder {
+  color: #888;
+  font-style: italic;
+  padding: 20px;
+  text-align: center;
+}
+
+.memory-row {
+  display: flex;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.memory-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.memory-address {
+  color: #569cd6;
+  min-width: 60px;
+  margin-right: 15px;
+  user-select: none;
+}
+
+.memory-hex {
+  display: flex;
+  gap: 6px;
+  margin-right: 20px;
+}
+
+.memory-hex-group {
+  display: flex;
+  gap: 6px;
+}
+
+.memory-hex-separator {
+  width: 6px;
+}
+
+.memory-byte {
+  color: #d4d4d4;
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: 2px;
+  transition: background-color 0.15s;
+}
+
+.memory-byte:hover {
+  background: #264f78;
+}
+
+.memory-byte.zero {
+  color: #555;
+}
+
+.memory-byte.highlight {
+  background: #264f78;
+  color: #fff;
+}
+
+.memory-byte.modified {
+  color: #f48771;
+  font-weight: bold;
+}
+
+.memory-ascii {
+  color: #ce9178;
+  min-width: 130px;
+  letter-spacing: 0.5px;
+}
+
+.memory-ascii-char {
+  cursor: pointer;
+}
+
+.memory-ascii-char:hover {
+  background: #264f78;
+}
+
+.memory-ascii-char.non-printable {
+  color: #555;
+}
+
+.memory-header-row {
+  display: flex;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: #6a9955;
+  border-bottom: 1px solid #333;
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  user-select: none;
+}
+
+.memory-header-row .memory-address {
+  color: #6a9955;
+}
+
+.memory-header-row .memory-hex {
+  color: #6a9955;
+}
+
+.memory-header-row .memory-ascii {
+  color: #6a9955;
+}
+
+/* ============================================================================
+   Disassembly View Styles
+   ============================================================================ */
+
+.disasm-view {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+}
+
+.disasm-header-row {
+  display: flex;
+  gap: 20px;
+  line-height: 1.6;
+  color: #6a9955;
+  border-bottom: 1px solid #333;
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  user-select: none;
+}
+
+.disasm-row {
+  display: flex;
+  gap: 20px;
+  line-height: 1.8;
+  padding: 2px 0;
+  border-radius: 2px;
+}
+
+.disasm-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.disasm-row.current-pc {
+  background: #264f78;
+  border-left: 3px solid #569cd6;
+  margin-left: -3px;
+  padding-left: 3px;
+}
+
+.disasm-address {
+  color: #569cd6;
+  min-width: 60px;
+  user-select: none;
+}
+
+.disasm-bytes {
+  color: #808080;
+  min-width: 90px;
+  font-size: 12px;
+}
+
+.disasm-mnemonic {
+  color: #c586c0;
+  min-width: 50px;
+  font-weight: bold;
+}
+
+.disasm-mnemonic.branch {
+  color: #dcdcaa;
+}
+
+.disasm-mnemonic.loadstore {
+  color: #4ec9b0;
+}
+
+.disasm-mnemonic.data {
+  color: #808080;
+  font-weight: normal;
+  font-style: italic;
+}
+
+.disasm-operand {
+  color: #ce9178;
+  min-width: 100px;
+}

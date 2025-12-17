@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>W65C02SXB Web IDE</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "utils": "./utils.js"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div class="main">
+    <header class="header">
+      <div class="header-logo">
+        <svg width="128" height="128" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="16" width="32" height="32" fill="none" stroke="#28a745" stroke-width="2" />
+          <rect x="22" y="22" width="20" height="20" fill="none" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="18" x2="16" y2="18" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="24" x2="16" y2="24" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="30" x2="16" y2="30" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="36" x2="16" y2="36" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="42" x2="16" y2="42" stroke="#28a745" stroke-width="2" />
+          <line x1="10" y1="48" x2="16" y2="48" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="18" x2="54" y2="18" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="24" x2="54" y2="24" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="30" x2="54" y2="30" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="36" x2="54" y2="36" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="42" x2="54" y2="42" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="48" x2="54" y2="48" stroke="#28a745" stroke-width="2" />
+          <line x1="18" y1="10" x2="18" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="24" y1="10" x2="24" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="30" y1="10" x2="30" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="36" y1="10" x2="36" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="42" y1="10" x2="42" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="10" x2="48" y2="16" stroke="#28a745" stroke-width="2" />
+          <line x1="18" y1="48" x2="18" y2="54" stroke="#28a745" stroke-width="2" />
+          <line x1="24" y1="48" x2="24" y2="54" stroke="#28a745" stroke-width="2" />
+          <line x1="30" y1="48" x2="30" y2="54" stroke="#28a745" stroke-width="2" />
+          <line x1="36" y1="48" x2="36" y2="54" stroke="#28a745" stroke-width="2" />
+          <line x1="42" y1="48" x2="42" y2="54" stroke="#28a745" stroke-width="2" />
+          <line x1="48" y1="48" x2="48" y2="54" stroke="#28a745" stroke-width="2" />
+          <text x="32" y="34" text-anchor="middle" fill="#28a745" font-family="Arial" font-size="6">
+            6502
+          </text>
+        </svg>
+      </div>
+      <nav class="header-nav">
+        <div class="connection-status" id="connectionStatus">
+          <span class="status-dot disconnected"></span>
+          <span class="status-text">Disconnected</span>
+        </div>
+        <button id="connectButton" class="button">Connect</button>
+        <button id="disconnectButton" class="button secondary" style="display: none;">Disconnect</button>
+        <div class="toolbar">
+          <button id="getstate" class="button" disabled>State</button>
+          <button id="getinfo" class="button" disabled>Info</button>
+          <button id="memoryBtn" class="button" disabled>Memory</button>
+          <button id="stepButton" class="button" disabled>Step</button>
+          <span id="stepStatus" class="step-status"></span>
+        </div>
+      </nav>
+    </header>
+    <div class="left-sidebar">
+      <div class="form-group">
+        <label for="pc" class="reg">PC:</label>
+        <input type="text" name="pc" id="pc" disabled class="input" />
+      </div>
+      <div class="form-group">
+        <label for="a" class="reg">A:</label>
+        <input type="text" name="a" id="a" disabled class="input" />
+      </div>
+      <div class="form-group">
+        <label for="x" class="reg">X:</label>
+        <input type="text" name="x" id="x" disabled class="input" />
+      </div>
+      <div class="form-group">
+        <label for="y" class="reg">Y:</label>
+        <input type="text" name="y" id="y" disabled class="input" />
+      </div>
+      <div class="form-group">
+        <label for="sp" class="reg">SP:</label>
+        <input type="text" name="sp" id="sp" disabled class="input" />
+      </div>
+      <div class="form-group">
+        <label for="sr" class="reg">SR:</label>
+        <input type="text" name="sr" id="sr" disabled class="input" />
+        <div class="status-info">NV-BDIZC</div>
+      </div>
+    </div>
+    <main>
+      <div class="editor-container">
+        <div class="editor-header">
+          <h3>Assembly Editor</h3>
+          <div class="editor-controls">
+            <input type="text" id="assemblyAddress" placeholder="Load address (hex)" value="1000" class="input address-input">
+            <button id="exampleButton" class="button secondary">Load Example</button>
+            <button id="assembleButton" class="button">Assemble</button>
+            <button id="uploadButton" class="button" disabled>Upload to SBC</button>
+            <button id="setPcButton" class="button secondary" disabled>Set PC to Start</button>
+          </div>
+        </div>
+        <div id="assemblyEditor" class="assembly-editor" contenteditable="true" spellcheck="false"></div>
+        <div class="assembly-output">
+          <h4>Assembly Output</h4>
+          <div id="assemblyResult"></div>
+        </div>
+      </div>
+      <aside class="memory-sidebar">
+        <div class="memory-header">
+          <h3>Memory Viewer</h3>
+        </div>
+        <div class="memory-controls-bar">
+          <input type="text" id="memoryAddress" placeholder="Address (hex)" value="1000" class="input address-input">
+          <select id="memorySize" class="input">
+            <option value="64">64 bytes</option>
+            <option value="128">128 bytes</option>
+            <option value="256" selected>256 bytes</option>
+            <option value="512">512 bytes</option>
+          </select>
+          <div class="view-toggle">
+            <button id="viewHex" class="toggle-btn active">Hex</button>
+            <button id="viewDisasm" class="toggle-btn">Disasm</button>
+          </div>
+          <button id="refreshMemory" class="button">Refresh</button>
+          <button id="gotoPC" class="button secondary">Go to PC</button>
+        </div>
+        <div class="memory-viewer" id="memoryViewer">
+          <div class="memory-placeholder">Click Refresh to view memory</div>
+        </div>
+      </aside>
+    </main>
+    <footer>
+    </footer>
+  </div>
+
+  <!-- System Info Dialog -->
+  <dialog id="infoDialog" class="info-dialog">
+    <div class="dialog-header">
+      <h3>System Configuration</h3>
+      <button id="closeInfoDialog" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-content" id="infoDialogContent">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+    <div class="dialog-footer">
+      <button id="closeInfoDialogBtn" class="button secondary">Close</button>
+    </div>
+  </dialog>
+
+  <script src="disassembler.js"></script>
+  <script src="serial.js"></script>
+  <script type="module" src="assembler.js"></script>
+  <script type="module" src="editor.js"></script>
+</body>
+
+</html>

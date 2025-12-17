@@ -1,0 +1,4 @@
+write a9 ff 8d c2 7f a9 00 8d c0 7f 4c 31 81 a9 ff 8d c2 7f a9 ff 8d c0 7f 4c 31 81
+read 0 1A
+exec 0
+exec d
