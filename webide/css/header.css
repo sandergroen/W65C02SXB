@@ -1,0 +1,38 @@
+/* ============================================================================
+   Header - Navigation and Toolbar
+   ============================================================================ */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-header);
+  padding: var(--input-padding) var(--spacing-xl);
+  color: var(--color-white);
+}
+
+.header-logo svg {
+  height: var(--logo-size);
+  width: var(--logo-size);
+}
+
+.header-nav {
+  display: flex;
+  gap: var(--spacing-xl);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.header-nav .toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.toolbar-separator {
+  color: var(--color-text-muted);
+  font-weight: 300;
+  padding: 0 var(--spacing-xs);
+  user-select: none;
+}

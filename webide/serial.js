@@ -1,4 +1,4 @@
-let connectButton, disconnectButton, btnState, btnInfo;
+let connectButton, disconnectButton;
 let port, writer, reader;
 const stateAddress = 0x7e00;
 
@@ -47,14 +47,13 @@ let commandInProgress = false;
 let commandQueue = [];
 
 function setButtonsEnabled(enabled) {
-    const stateBtn = document.getElementById('getstate');
-    const infoBtn = document.getElementById('getinfo');
     const sendBtn = document.getElementById('sendButton');
+    const runBtn = document.getElementById('runButton');
     const stepBtn = document.getElementById('stepButton');
     const memoryBtn = document.getElementById('memoryBtn');
-    if (stateBtn) stateBtn.disabled = !enabled;
-    if (infoBtn) infoBtn.disabled = !enabled;
     if (sendBtn) sendBtn.disabled = !enabled;
+    if (sendBtn) sendBtn.disabled = !enabled;
+    if (runBtn) runBtn.disabled = !enabled;
     if (stepBtn) stepBtn.disabled = !enabled;
     if (memoryBtn) memoryBtn.disabled = !enabled;
 }
@@ -107,32 +106,30 @@ function releaseCommandLock() {
 
 // Update connection status in UI
 function updateConnectionStatus(connected) {
-    const statusDot = document.querySelector('.status-dot');
-    const statusText = document.querySelector('.status-text');
     const connectBtn = document.getElementById('connectButton');
     const disconnectBtn = document.getElementById('disconnectButton');
-    const stateBtn = document.getElementById('getstate');
-    const infoBtn = document.getElementById('getinfo');
     const memoryBtn = document.getElementById('memoryBtn');
+    const runBtn = document.getElementById('runButton');
+    const stepBtn = document.getElementById('stepButton');
+    const uploadBtn = document.getElementById('uploadButton');
+    const setPcBtn = document.getElementById('setPcButton');
     
     if (connected) {
-        statusDot.classList.remove('disconnected');
-        statusDot.classList.add('connected');
-        statusText.textContent = 'Connected';
         connectBtn.style.display = 'none';
-        disconnectBtn.style.display = 'inline-block';
-        stateBtn.disabled = false;
-        infoBtn.disabled = false;
+        disconnectBtn.style.display = 'inline-flex';
         if (memoryBtn) memoryBtn.disabled = false;
+        if (runBtn) runBtn.disabled = false;
+        if (stepBtn) stepBtn.disabled = false;
+        if (uploadBtn) uploadBtn.disabled = false;
+        if (setPcBtn) setPcBtn.disabled = false;
     } else {
-        statusDot.classList.remove('connected');
-        statusDot.classList.add('disconnected');
-        statusText.textContent = 'Disconnected';
-        connectBtn.style.display = 'inline-block';
+        connectBtn.style.display = 'inline-flex';
         disconnectBtn.style.display = 'none';
-        stateBtn.disabled = true;
-        infoBtn.disabled = true;
         if (memoryBtn) memoryBtn.disabled = true;
+        if (runBtn) runBtn.disabled = true;
+        if (stepBtn) stepBtn.disabled = true;
+        if (uploadBtn) uploadBtn.disabled = true;
+        if (setPcBtn) setPcBtn.disabled = true;
     }
 }
 
@@ -160,7 +157,6 @@ async function disconnect() {
         // Clear receive buffer
         receiveBuffer = [];
         
-        document.getElementById('controls').style.display = 'none';
         updateConnectionStatus(false);
         console.log('Disconnected successfully');
     } catch (err) {
@@ -185,15 +181,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Get DOM elements
     connectButton = document.getElementById('connectButton');
-    btnState = document.getElementById('getstate');
-    btnInfo = document.getElementById('getinfo');
     const memoryBtn = document.getElementById('memoryBtn');
+    const runBtn = document.getElementById('runButton');
     const stepBtn = document.getElementById('stepButton');
 
     console.log('Button elements found:', {
-        connectButton: !!connectButton,
-        btnState: !!btnState,
-        btnInfo: !!btnInfo
+        connectButton: !!connectButton
     });
 
     // Get disconnect button
@@ -240,9 +233,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateConnectionStatus(true);
                 
                 // Enable buttons after connection
-                if (btnState) btnState.disabled = false;
-                if (btnInfo) btnInfo.disabled = false;
                 if (memoryBtn) memoryBtn.disabled = false;
+                if (runBtn) runBtn.disabled = false;
                 if (stepBtn) stepBtn.disabled = false;
                 
                 console.log('Connected successfully');
@@ -259,27 +251,142 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (btnInfo) {
-        btnInfo.addEventListener('click', async () => {
-            console.log('Info button clicked');
+    // Memory button opens hex dump dialog
+    if (memoryBtn) {
+        memoryBtn.addEventListener('click', async () => {
+            console.log('Memory button clicked');
             if (!port || !writer || !reader) {
                 console.error('Not connected to serial port');
                 alert('Please connect to the SBC first');
                 return;
             }
-            await sendCommand(['info']);
+            await showMemoryHexDialog();
         });
     }
     
-    if (btnState) {
-        btnState.addEventListener('click', async () => {
-            console.log('State button clicked');
+    if (runBtn) {
+        runBtn.addEventListener('click', async () => {
+            console.log('Run button clicked');
             if (!port || !writer || !reader) {
                 console.error('Not connected to serial port');
                 alert('Please connect to the SBC first');
                 return;
             }
-            await sendCommand(['getstate']);
+            
+            // Run program from current PC with JMP to firmware at end
+            if (!await acquireCommandLock()) {
+                console.log('Command already in progress');
+                return;
+            }
+            
+            try {
+                runBtn.disabled = true;
+                runBtn.textContent = 'Running...';
+                
+                receiveBuffer = [];
+                
+                console.log('=== Run Program ===');
+                
+                // 1. Read current CPU state
+                const stateAddress = 0x7E00;
+                console.log('Step 1: Reading CPU state');
+                const state = await readMemory(stateAddress, 16);
+                if (!state || state.length < 16) {
+                    throw new Error('Failed to read CPU state');
+                }
+                
+                const pc = state[6] | (state[7] << 8);
+                console.log(`Step 2: Current PC = $${pc.toString(16).padStart(4, '0')}`);
+                
+                // 2. Determine program size from last upload or use default
+                let programSize = 256; // Default fallback
+                if (window.lastUploadedProgram && window.lastUploadedProgram.address === pc) {
+                    programSize = window.lastUploadedProgram.size;
+                    console.log(`Step 3: Using known program size: ${programSize} bytes`);
+                } else {
+                    console.log(`Step 3: Using default program size: ${programSize} bytes`);
+                }
+                
+                // 3. Read program from PC
+                console.log('Step 4: Reading program code');
+                const programData = await readMemory(pc, programSize);
+                if (!programData || programData.length === 0) {
+                    throw new Error('Failed to read program code');
+                }
+                
+                // 4. Create a stub that runs the program and returns to firmware
+                const programBytes = Array.from(programData);
+                const stubAddress = 0x0300;  // RAM location for stub
+                
+                // Build stub: program code + register save + JMP $81A9
+                // Use same technique as Step function - this is proven to work
+                const stubCode = [
+                    ...programBytes,           // User's program
+                    0x8D, 0x00, 0x7E,         // STA $7E00 - Save A register
+                    0x8E, 0x02, 0x7E,         // STX $7E02 - Save X register
+                    0x8C, 0x04, 0x7E,         // STY $7E04 - Save Y register
+                    0x08,                      // PHP - Push processor status
+                    0x68,                      // PLA - Pull into A
+                    0x8D, 0x0C, 0x7E,         // STA $7E0C - Save flags to $7E0C
+                    0x4C, 0xA9, 0x81          // JMP $81A9 - Return to monitor (same as Step)
+                ];
+                
+                console.log(`Step 5: Writing stub (${stubCode.length} bytes: ${programBytes.length} program + ${stubCode.length - programBytes.length} save/JMP)`);
+                await writeMemory(stubAddress, stubCode);
+                
+                // 5. Set PC to stub address in CPU state
+                console.log('Step 6: Setting PC to stub');
+                const pcBytes = [stubAddress & 0xFF, (stubAddress >> 8) & 0xFF];
+                await writeMemory(stateAddress + 6, pcBytes);
+                
+                // 6. Execute the stub
+                console.log('Step 7: Executing program via stub');
+                await sendDebugCommand();
+                
+                // 7. Wait for execution to complete
+                // Programs may take varying amounts of time, use longer timeout
+                console.log('Step 8: Waiting for execution (200ms)...');
+                await new Promise(resolve => setTimeout(resolve, 200));
+                
+                // 8. Read final CPU state
+                console.log('Step 9: Reading final CPU state');
+                const finalState = await readMemory(stateAddress, 16);
+                
+                if (!finalState || finalState.length < 16) {
+                    throw new Error('Failed to read final CPU state');
+                }
+                
+                console.log(`Final state (raw): A=$${finalState[0].toString(16).padStart(2, '0')}, X=$${finalState[2].toString(16).padStart(2, '0')}, Y=$${finalState[4].toString(16).padStart(2, '0')}, PC=$${(finalState[6] | (finalState[7] << 8)).toString(16).padStart(4, '0')}, P=$${finalState[12].toString(16).padStart(2, '0')}`);
+                
+                // 9. Calculate and set correct PC (end of user program, not stub)
+                const expectedPc = (pc + programSize) & 0xFFFF;
+                console.log(`Step 10: Correcting PC from $${(finalState[6] | (finalState[7] << 8)).toString(16).padStart(4, '0')} to $${expectedPc.toString(16).padStart(4, '0')}`);
+                
+                const correctedPcBytes = [expectedPc & 0xFF, (expectedPc >> 8) & 0xFF];
+                await writeMemory(stateAddress + 6, correctedPcBytes);
+                
+                // Brief delay to let PC write settle
+                await new Promise(resolve => setTimeout(resolve, 20));
+                
+                // Update local state copy for UI display
+                finalState[6] = expectedPc & 0xFF;
+                finalState[7] = (expectedPc >> 8) & 0xFF;
+                
+                // 10. Update UI with final register values
+                console.log('Step 11: Updating UI display');
+                console.log(`Final state (corrected): A=$${finalState[0].toString(16).padStart(2, '0')}, X=$${finalState[2].toString(16).padStart(2, '0')}, Y=$${finalState[4].toString(16).padStart(2, '0')}, PC=$${expectedPc.toString(16).padStart(4, '0')}, P=$${finalState[12].toString(16).padStart(2, '0')}`);
+                updateRegistersDisplay(finalState);
+                
+                console.log('=== Program execution complete ===\n');
+                
+            } catch (error) {
+                console.error('Run error:', error);
+                alert(`Run failed: ${error.message}`);
+            } finally {
+                releaseCommandLock();
+                runBtn.disabled = false;
+                runBtn.textContent = 'Run';
+            }
         });
     }
     
@@ -292,40 +399,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             await singleStep();
-        });
-    }
-
-    // Memory Sidebar controls
-    const refreshMemoryBtn = document.getElementById('refreshMemory');
-    const gotoPCBtn = document.getElementById('gotoPC');
-    const memoryAddressInput = document.getElementById('memoryAddress');
-    const viewHexBtn = document.getElementById('viewHex');
-    const viewDisasmBtn = document.getElementById('viewDisasm');
-
-    if (viewHexBtn) {
-        viewHexBtn.addEventListener('click', () => {
-            switchMemoryView('hex');
-        });
-    }
-    if (viewDisasmBtn) {
-        viewDisasmBtn.addEventListener('click', () => {
-            switchMemoryView('disasm');
-        });
-    }
-    if (refreshMemoryBtn) {
-        refreshMemoryBtn.addEventListener('click', async () => {
-            await refreshMemoryViewer();
-        });
-    }
-    if (gotoPCBtn) {
-        gotoPCBtn.addEventListener('click', async () => {
-            // Read current PC from state
-            const state = await readMemoryWithHandshake(stateAddress, 16);
-            if (state && state.length >= 8) {
-                const pc = state[6] | (state[7] << 8);
-                memoryAddressInput.value = pc.toString(16).toUpperCase();
-                await refreshMemoryViewer();
-            }
         });
     }
 
@@ -343,6 +416,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (closeInfoDialogBtn) {
         closeInfoDialogBtn.addEventListener('click', () => {
             infoDialog.close();
+        });
+    }
+
+    // Memory dialog close handlers
+    const memoryDialog = document.getElementById('memoryDialog');
+    const closeMemoryDialog = document.getElementById('closeMemoryDialog');
+    const closeMemoryDialogBtn = document.getElementById('closeMemoryDialogBtn');
+
+    if (closeMemoryDialog) {
+        closeMemoryDialog.addEventListener('click', () => {
+            memoryDialog.close();
+        });
+    }
+
+    if (closeMemoryDialogBtn) {
+        closeMemoryDialogBtn.addEventListener('click', () => {
+            memoryDialog.close();
         });
     }
 
@@ -609,6 +699,12 @@ function toBin(byte) {
 }
 
 async function readMemory(addr, dataLen, skipHandshake = false) {
+    // Check if we're still connected
+    if (!port || !writer || !reader || !readerRunning) {
+        console.error('readMemory: Not connected or reader not running');
+        return null;
+    }
+    
     try {
         // Command 3 = READ_MEM (verified from working sxb.py)
         // Format: cmd, addrlo, addrhi, addrbank, lenlo, lenhi
@@ -623,7 +719,10 @@ async function readMemory(addr, dataLen, skipHandshake = false) {
         
         // Each command needs its own handshake sequence
         if (!skipHandshake) {
-            console.log('readMemory: sending handshake');
+            // Clear receive buffer before handshake to ensure clean state
+            receiveBuffer = [];
+            console.log('readMemory: buffer cleared, sending handshake');
+            
             await writer.write(new Uint8Array([0x55, 0xaa]));
             await new Promise(resolve => setTimeout(resolve, 50));
             
@@ -659,6 +758,12 @@ async function sendInitialBytes() {
 }
 
 async function writeMemory(addr, data, skipHandshake = false) {
+    // Check if we're still connected
+    if (!port || !writer || !reader || !readerRunning) {
+        console.error('writeMemory: Not connected or reader not running');
+        return false;
+    }
+    
     // Command 2 = WRITE_MEM (verified from working sxb.py)
     // Format: cmd, addrlo, addrhi, addrbank, lenlo, lenhi, data...
     const CMD_WRITE_MEM = 0x02;
@@ -670,7 +775,10 @@ async function writeMemory(addr, data, skipHandshake = false) {
     
     // Each command needs its own handshake sequence
     if (!skipHandshake) {
-        console.log('writeMemory: sending handshake');
+        // Clear receive buffer before handshake to ensure clean state
+        receiveBuffer = [];
+        console.log('writeMemory: buffer cleared, sending handshake');
+        
         await writer.write(new Uint8Array([0x55, 0xaa]));
         await new Promise(resolve => setTimeout(resolve, 50));
         
@@ -699,10 +807,20 @@ async function writeMemoryCommand() {
 // Removed sendInfoCommand - using GET_STATUS (0x08) inline now
 
 async function sendDebugCommand() {
+    // Check if we're still connected
+    if (!port || !writer || !reader || !readerRunning) {
+        console.error('sendDebugCommand: Not connected or reader not running');
+        return false;
+    }
+    
     // Command 5 = EXECUTE (verified from working sxb.py)
     // The firmware reads PC from CPU state area ($7E00) and jumps there
     // Need to do handshake first
-    console.log('sendDebugCommand: sending handshake');
+    
+    // Clear receive buffer before handshake to ensure clean state
+    receiveBuffer = [];
+    console.log('sendDebugCommand: buffer cleared, sending handshake');
+    
     await writer.write(new Uint8Array([0x55, 0xaa]));
     await new Promise(resolve => setTimeout(resolve, 50));
     
@@ -776,91 +894,158 @@ async function singleStep() {
             window.getInstructionLength(opcode) : 1;
         console.log(`Step 5: Opcode=$${opcode.toString(16).padStart(2, '0')}, length=${instrLength}`);
         
-        // 3. Build debug stub in RAM:
-        //    $0300-$0302: The instruction to execute
-        //    $0303-$0305: JMP $81A9 (back to monitor loop)
-        console.log('Step 6: Writing debug stub to RAM');
-        const stubCode = [
-            ...instruction.slice(0, instrLength),  // The instruction
-            0x4C, 0xA9, 0x81                       // JMP $81A9 (monitor loop)
-        ];
-        // Pad with NOPs if instruction is less than 3 bytes
-        while (stubCode.length < 6) {
-            stubCode.splice(instrLength, 0, 0xEA);  // Insert NOP after instruction
+        // Check if this is a branch instruction (relative addressing)
+        // Branch opcodes: 10, 30, 50, 70, 90, B0, D0, F0 (plus 65C02: 80)
+        const isBranch = (opcode & 0x1F) === 0x10;
+        
+        if (isBranch) {
+            console.log('Step 6: BRANCH instruction detected - using branch emulation');
+            
+            // For branch instructions, we need to emulate them in software
+            // because executing them in the stub would cause PC to jump before register save
+            const offset = instruction[1];  // Signed byte offset
+            const signedOffset = offset > 127 ? offset - 256 : offset;
+            
+            // Branch is taken based on condition flags
+            // Read current flags to determine if branch will be taken
+            const flags = state[12];  // Processor status at offset $0C
+            let branchTaken = false;
+            
+            switch (opcode) {
+                case 0x10: branchTaken = !(flags & 0x80); break; // BPL (N=0)
+                case 0x30: branchTaken = !!(flags & 0x80); break; // BMI (N=1)
+                case 0x50: branchTaken = !(flags & 0x40); break;  // BVC (V=0)
+                case 0x70: branchTaken = !!(flags & 0x40); break; // BVS (V=1)
+                case 0x80: branchTaken = true; break;              // BRA (always) - 65C02
+                case 0x90: branchTaken = !(flags & 0x01); break;  // BCC (C=0)
+                case 0xB0: branchTaken = !!(flags & 0x01); break; // BCS (C=1)
+                case 0xD0: branchTaken = !(flags & 0x02); break;  // BNE (Z=0)
+                case 0xF0: branchTaken = !!(flags & 0x02); break; // BEQ (Z=1)
+            }
+            
+            console.log(`Branch condition: ${branchTaken ? 'TAKEN' : 'NOT TAKEN'}, offset=${signedOffset}, flags=$${flags.toString(16).padStart(2, '0')}`);
+            
+            // Calculate next PC based on whether branch is taken
+            let expectedPc;
+            if (branchTaken) {
+                expectedPc = (pc + instrLength + signedOffset) & 0xFFFF;
+            } else {
+                expectedPc = (pc + instrLength) & 0xFFFF;
+            }
+            
+            console.log(`Step 7: Branch emulation: PC $${pc.toString(16).padStart(4, '0')} -> $${expectedPc.toString(16).padStart(4, '0')}`);
+            
+            // Just update the PC, no need to execute anything
+            const pcBytes = [expectedPc & 0xFF, (expectedPc >> 8) & 0xFF];
+            await writeMemory(stateAddress + 6, pcBytes);
+            
+            await new Promise(resolve => setTimeout(resolve, 50));
+            console.log('Step 8: PC updated (branch emulated)');
+            
+            // Update local state copy
+            state[6] = expectedPc & 0xFF;
+            state[7] = (expectedPc >> 8) & 0xFF;
+            
+            // Update UI
+            console.log('Step 9: Updating UI display');
+            updateRegistersDisplay(state);
+            
+            if (stepStatus) {
+                stepStatus.textContent = `✓ Branch: ${branchTaken ? 'TAKEN' : 'NOT TAKEN'} | PC=$${pc.toString(16).padStart(4, '0').toUpperCase()}→$${expectedPc.toString(16).padStart(4, '0').toUpperCase()}`;
+                stepStatus.className = 'step-status success';
+            }
+            
+            console.log('=== Branch step complete ===\n');
+            return true;
         }
-        console.log(`Step 7: Stub code: ${stubCode.map(b => b.toString(16).padStart(2, '0')).join(' ')}`);
+        
+        // 3. Build debug stub with MANUAL REGISTER SAVE (working technique!)
+        //    This is the fix for firmware limitation - manually save registers
+        console.log('Step 6: Building stub with manual register save');
+        const stubCode = [
+            ...instruction.slice(0, instrLength),  // The instruction to execute
+            0x8D, 0x00, 0x7E,                      // STA $7E00 - Save A register
+            0x8E, 0x02, 0x7E,                      // STX $7E02 - Save X register
+            0x8C, 0x04, 0x7E,                      // STY $7E04 - Save Y register
+            0x08,                                  // PHP - Push processor status
+            0x68,                                  // PLA - Pull into A
+            0x8D, 0x0C, 0x7E,                      // STA $7E0C - Save flags to $7E0C
+            0x4C, 0xA9, 0x81                       // JMP $81A9 - Return to monitor
+        ];
+        
+        console.log(`Step 7: Stub code (${stubCode.length} bytes): ${stubCode.map(b => b.toString(16).padStart(2, '0')).join(' ')}`);
         await writeMemory(stubAddress, stubCode);
         
         // 4. Update PC in CPU state to point to stub
         console.log('Step 8: Setting PC to debug stub');
         const pcBytes = [stubAddress & 0xFF, (stubAddress >> 8) & 0xFF];
-        await writeMemory(stateAddress + 6, pcBytes);  // Only write PC bytes at offset 6
-        
-        // VERIFICATION: Read back stub to confirm it was written
-        const verifyStub = await readMemory(stubAddress, 6);
-        console.log(`Step 8a: Verify stub at $0300: ${Array.from(verifyStub).map(b => b.toString(16).padStart(2, '0')).join(' ')}`);
-        
-        // VERIFICATION: Read back CPU state to confirm PC was set
-        const verifyCpuState = await readMemory(stateAddress, 16);
-        const verifyPC = verifyCpuState[6] | (verifyCpuState[7] << 8);
-        console.log(`Step 8b: Verify PC set to: $${verifyPC.toString(16).padStart(4, '0')}`);
-        console.log(`Step 8c: Verify A before execute: $${verifyCpuState[0].toString(16).padStart(2, '0')}`);
+        await writeMemory(stateAddress + 6, pcBytes);
         
         // 5. Execute the stub
-        console.log('Step 9: Executing instruction via stub');
+        console.log('Step 9: Executing instruction via stub (with manual save)');
         await sendDebugCommand();
         
-        // 6. Wait for execution to complete and return to monitor
-        console.log('Step 10: Waiting for monitor to regain control...');
+        // 6. Wait for execution to complete (reduced from 300ms - most instructions complete faster)
+        console.log('Step 10: Waiting for execution (100ms)...');
         await new Promise(resolve => setTimeout(resolve, 100));
-        receiveBuffer = [];
         
-        // 7. Read updated CPU state
+        // 7. Read updated CPU state (NOW with manually saved registers!)
         console.log('Step 11: Reading updated CPU state');
         const newState = await readMemory(stateAddress, 16);
+        
         if (!newState || newState.length < 16) {
-            throw new Error('Failed to read updated CPU state');
+            throw new Error('Failed to read updated CPU state. Board may need reset.');
         }
         
-        console.log(`Step 11 result: Raw state = ${Array.from(newState).map(b => b.toString(16).padStart(2, '0')).join(' ')}`);
-        console.log(`Step 11 result: A=${newState[0].toString(16).padStart(2, '0')}, X=${newState[2].toString(16).padStart(2, '0')}, Y=${newState[4].toString(16).padStart(2, '0')}`);
+        console.log(`State after execute: A=$${newState[0].toString(16).padStart(2, '0')}, X=$${newState[2].toString(16).padStart(2, '0')}, Y=$${newState[4].toString(16).padStart(2, '0')}, P=$${newState[12].toString(16).padStart(2, '0')}`);
         
-        const newPc = newState[6] | (newState[7] << 8);
-        
-        // The PC will be at $81A9 (monitor loop), calculate actual PC after instruction
+        // 8. Calculate next PC (based on ORIGINAL pc before stub, not current state)
         const expectedPc = (pc + instrLength) & 0xFFFF;
-        console.log(`Step complete: PC was $${pc.toString(16).padStart(4, '0')}, ` +
-                    `expected $${expectedPc.toString(16).padStart(4, '0')}, ` +
-                    `monitor at $${newPc.toString(16).padStart(4, '0')}`);
+        console.log(`Step 12: Advancing PC from $${pc.toString(16).padStart(4, '0')} to $${expectedPc.toString(16).padStart(4, '0')}`);
         
-        // Always correct the PC to expected value
-        // The stub always returns to monitor ($81A9), but we want PC to point to next instruction
+        // 9. Update PC to next instruction in CPU state
         const correctedPcBytes = [expectedPc & 0xFF, (expectedPc >> 8) & 0xFF];
-        await writeMemory(stateAddress + 6, correctedPcBytes);  // Only write PC bytes
-        console.log(`PC corrected to $${expectedPc.toString(16).padStart(4, '0')}`);
+        await writeMemory(stateAddress + 6, correctedPcBytes);
         
-        // Update PC in our state copy for display
+        // Brief delay to let PC write settle
+        await new Promise(resolve => setTimeout(resolve, 20));
+        console.log('Step 13: PC updated in hardware');
+        
+        // 10. Update local state copy for UI display
         newState[6] = expectedPc & 0xFF;
         newState[7] = (expectedPc >> 8) & 0xFF;
         
-        // Update register display with corrected state
+        // 11. Update UI with corrected register values
+        console.log('Step 14: Updating UI display');
         updateRegistersDisplay(newState);
         
+        // 12. Show status with instruction info
         if (stepStatus) {
-            stepStatus.textContent = `Stepped: PC=$${expectedPc.toString(16).padStart(4, '0').toUpperCase()}`;
+            stepStatus.textContent = `✓ Stepped: PC=$${pc.toString(16).padStart(4, '0').toUpperCase()}→$${expectedPc.toString(16).padStart(4, '0').toUpperCase()} | A=$${newState[0].toString(16).padStart(2, '0').toUpperCase()} X=$${newState[2].toString(16).padStart(2, '0').toUpperCase()} Y=$${newState[4].toString(16).padStart(2, '0').toUpperCase()}`;
+            stepStatus.className = 'step-status success';
         }
         
+        console.log('=== Single step complete ===\n');
         return true;
         
     } catch (error) {
         console.error('Single step error:', error);
         if (stepStatus) {
-            stepStatus.textContent = `Error: ${error.message}`;
+            stepStatus.textContent = `✗ Error: ${error.message}`;
+            stepStatus.className = 'step-status error';
         }
         return false;
     } finally {
         releaseCommandLock();
         if (stepBtn) stepBtn.disabled = false;
+        
+        // Update disassembly view after releasing lock to avoid deadlock
+        // Use setTimeout to ensure this runs after finally block completes
+        setTimeout(() => {
+            refreshMemoryViewer().catch(err => 
+                console.error('Failed to refresh memory viewer:', err)
+            );
+        }, 0);
     }
 }
 
@@ -868,6 +1053,9 @@ async function singleStep() {
  * Update register display fields with CPU state
  * @param {Uint8Array} state - 16 bytes from $7E00
  */
+// Track current PC for disassembly highlighting
+let currentPC = null;
+
 function updateRegistersDisplay(state) {
     if (!state || state.length < 16) return;
     
@@ -878,6 +1066,10 @@ function updateRegistersDisplay(state) {
     const pc = state[6] | (state[7] << 8);
     const sr = state[9];
     const sp = state[10];
+    
+    // Update current PC
+    const previousPC = currentPC;
+    currentPC = pc;
     
     // Update input fields
     const pcInput = document.getElementById('pc');
@@ -896,6 +1088,11 @@ function updateRegistersDisplay(state) {
         // Show status register in binary for flag visibility
         const binary = sr.toString(2).padStart(8, '0');
         srInput.value = `${sr.toString(16).padStart(2, '0').toUpperCase()} (${binary})`;
+    }
+    
+    // Auto-update disassembly to follow PC if it changed
+    if (previousPC !== currentPC) {
+        updateDisassemblyToPC(pc);
     }
 }
 
@@ -968,20 +1165,21 @@ async function readMemoryWithHandshake(addr, length) {
 }
 
 /**
- * Refresh the memory viewer display
+ * Refresh the memory viewer display (disassembly only)
+ * PC instruction is always at or near the top
  */
 async function refreshMemoryViewer() {
-    const addressInput = document.getElementById('memoryAddress');
-    const sizeSelect = document.getElementById('memorySize');
     const viewer = document.getElementById('memoryViewer');
+    const size = 64; // Fixed size for sidebar
     
     if (!port || !writer) {
         viewer.innerHTML = '<div class="memory-placeholder">Not connected to SBC</div>';
         return;
     }
     
-    const address = parseInt(addressInput.value, 16) || 0;
-    const size = parseInt(sizeSelect.value) || 256;
+    // Use currentPC at the top (or slightly below to show previous instruction)
+    const pc = currentPC || 0x1000; // Default to $1000 if no PC yet
+    const address = Math.max(0, pc - 3); // Show ~1 instruction before PC
     
     viewer.innerHTML = '<div class="memory-placeholder">Reading memory...</div>';
     
@@ -993,16 +1191,12 @@ async function refreshMemoryViewer() {
             return;
         }
         
-        // Cache data for view switching
+        // Cache data for potential use
         memoryViewData = data;
         memoryViewAddress = address;
         
-        // Render based on current view mode
-        if (memoryViewMode === 'disasm') {
-            renderDisassemblyView(viewer, address, data);
-        } else {
-            renderMemoryViewer(viewer, address, data);
-        }
+        // Always render as disassembly in sidebar
+        renderDisassemblyView(viewer, address, data, currentPC);
     } catch (err) {
         console.error('Failed to read memory:', err);
         viewer.innerHTML = `<div class="memory-placeholder">Error: ${err.message}</div>`;
@@ -1010,30 +1204,99 @@ async function refreshMemoryViewer() {
 }
 
 /**
- * Switch memory view mode without re-reading memory
+ * Auto-update disassembly view to follow PC
  */
-function switchMemoryView(mode) {
-    memoryViewMode = mode;
+async function updateDisassemblyToPC(pc) {
+    if (!port || !writer) return;
+    
     const viewer = document.getElementById('memoryViewer');
+    if (!viewer) return;
     
-    // Update toggle button states
-    document.getElementById('viewHex').classList.toggle('active', mode === 'hex');
-    document.getElementById('viewDisasm').classList.toggle('active', mode === 'disasm');
+    const size = 64; // Fixed size
     
-    // Re-render if we have cached data
-    if (memoryViewData && memoryViewData.length > 0) {
-        if (mode === 'disasm') {
-            renderDisassemblyView(viewer, memoryViewAddress, memoryViewData);
-        } else {
-            renderMemoryViewer(viewer, memoryViewAddress, memoryViewData);
+    // Get current view range
+    const currentAddress = memoryViewAddress || 0;
+    const endAddress = currentAddress + size;
+    
+    // Check if PC is within current view range
+    if (pc >= currentAddress && pc < endAddress) {
+        // PC is in view, just highlight without re-reading
+        if (memoryViewData && memoryViewAddress === currentAddress) {
+            renderDisassemblyView(viewer, currentAddress, memoryViewData, pc);
         }
+    } else {
+        // PC is out of view, refresh to center on PC
+        await refreshMemoryViewer();
+    }
+}
+
+/**
+ * Show memory hex dump in dialog
+ */
+async function showMemoryHexDialog() {
+    const dialog = document.getElementById('memoryDialog');
+    const dialogAddressInput = document.getElementById('memoryDialogAddress');
+    const dialogSizeSelect = document.getElementById('memoryDialogSize');
+    const refreshBtn = document.getElementById('refreshMemoryDialog');
+    const content = document.getElementById('memoryDialogContent');
+    
+    if (!port || !writer) {
+        alert('Not connected to SBC');
+        return;
+    }
+    
+    // Set default values
+    if (currentPC) {
+        dialogAddressInput.value = currentPC.toString(16).padStart(4, '0').toUpperCase();
+    }
+    
+    // Setup refresh button handler
+    const refreshHandler = async () => {
+        await refreshMemoryDialogContent();
+    };
+    
+    // Remove any existing listener and add new one
+    refreshBtn.removeEventListener('click', refreshHandler);
+    refreshBtn.addEventListener('click', refreshHandler);
+    
+    // Show dialog and load initial data
+    dialog.showModal();
+    await refreshMemoryDialogContent();
+}
+
+/**
+ * Refresh memory dialog content using input values
+ */
+async function refreshMemoryDialogContent() {
+    const dialogAddressInput = document.getElementById('memoryDialogAddress');
+    const dialogSizeSelect = document.getElementById('memoryDialogSize');
+    const content = document.getElementById('memoryDialogContent');
+    
+    const address = parseInt(dialogAddressInput.value, 16) || 0;
+    const size = parseInt(dialogSizeSelect.value) || 256;
+    
+    content.innerHTML = '<div class="memory-placeholder">Reading memory...</div>';
+    
+    try {
+        const data = await readMemoryWithHandshake(address, size);
+        
+        if (!data || data.length === 0) {
+            content.innerHTML = '<div class="memory-placeholder">Failed to read memory</div>';
+            return;
+        }
+        
+        // Render hex dump in dialog
+        renderMemoryHexDump(content, address, data);
+    } catch (err) {
+        console.error('Failed to read memory:', err);
+        content.innerHTML = `<div class="memory-placeholder">Error: ${err.message}</div>`;
     }
 }
 
 /**
  * Render memory data as disassembly
  */
-function renderDisassemblyView(container, startAddress, data) {
+function renderDisassemblyView(container, startAddress, data, highlightPC) {
     // Use the disassembler
     const instructions = window.disassembleBlock(data, startAddress);
     
@@ -1047,12 +1310,15 @@ function renderDisassemblyView(container, startAddress, data) {
     html += '<span class="disasm-operand">Operand</span>';
     html += '</div>';
     
-    // Get current PC for highlighting
-    const pcInput = document.getElementById('pc');
-    const currentPC = pcInput ? parseInt(pcInput.value, 16) : -1;
+    // Use provided highlightPC or fall back to PC register
+    let pcToHighlight = highlightPC;
+    if (pcToHighlight === undefined || pcToHighlight === null) {
+        const pcInput = document.getElementById('pc');
+        pcToHighlight = pcInput ? parseInt(pcInput.value, 16) : -1;
+    }
     
     for (const instr of instructions) {
-        const isCurrentPC = instr.address === currentPC;
+        const isCurrentPC = instr.address === pcToHighlight;
         const rowClass = isCurrentPC ? 'disasm-row current-pc' : 'disasm-row';
         
         html += `<div class="${rowClass}">`;
@@ -1086,9 +1352,9 @@ function renderDisassemblyView(container, startAddress, data) {
 }
 
 /**
- * Render memory data as hex dump
+ * Render memory data as hex dump (for dialog)
  */
-function renderMemoryViewer(container, startAddress, data) {
+function renderMemoryHexDump(container, startAddress, data) {
     const bytesPerRow = 16;
     let html = '';
     

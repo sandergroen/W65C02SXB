@@ -1,0 +1,108 @@
+/* ============================================================================
+   Dialog/Modal Styles
+   ============================================================================ */
+
+.info-dialog {
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+  max-width: 500px;
+  width: 90%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+.info-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* Memory dialog - wider for hex dump */
+.memory-dialog {
+  max-width: 900px;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px var(--spacing-xl);
+  background: var(--primary-color);
+  color: var(--color-white);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.dialog-header h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.dialog-close {
+  background: none;
+  border: none;
+  color: var(--color-white);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.8;
+  transition: opacity var(--transition-base);
+}
+
+.dialog-close:hover {
+  opacity: 1;
+}
+
+.dialog-content {
+  padding: var(--spacing-xl);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-base);
+}
+
+.dialog-content table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dialog-content table tr {
+  border-bottom: 1px solid #eee;
+}
+
+.dialog-content table tr:last-child {
+  border-bottom: none;
+}
+
+.dialog-content table td {
+  padding: var(--input-padding) var(--spacing-sm);
+}
+
+.dialog-content table td:first-child {
+  color: var(--color-text-muted);
+  width: 50%;
+}
+
+.dialog-content table td:last-child {
+  color: var(--primary-color);
+  font-weight: bold;
+  text-align: right;
+}
+
+.dialog-content .raw-data {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  font-size: 11px;
+  color: var(--color-text-light);
+  word-break: break-all;
+}
+
+.dialog-footer {
+  padding: 16px var(--spacing-xl);
+  background: var(--bg-light);
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  text-align: right;
+}

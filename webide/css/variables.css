@@ -1,0 +1,120 @@
+/* ============================================================================
+   CSS Variables - Design System
+   ============================================================================ */
+
+:root {
+  /* Primary Colors */
+  --primary-color: #28a745;
+  --primary-color-hover: #218838;
+  --primary-color-disabled: #cccccc;
+  
+  /* Secondary Colors */
+  --secondary-color: #6c757d;
+  --secondary-color-hover: #5a6268;
+  
+  /* Status Colors */
+  --success-color: #28a745;
+  --success-bg: rgba(76, 175, 80, 0.1);
+  --success-border: #4caf50;
+  --success-text: #2e7d32;
+  
+  --error-color: #dc3545;
+  --error-bg: rgba(244, 67, 54, 0.1);
+  --error-border: #f44336;
+  --error-text: #c62828;
+  
+  --warning-color: #ffc107;
+  
+  /* Neutral Colors */
+  --color-white: #fff;
+  --color-black: #000;
+  --color-text: #333;
+  --color-text-muted: #666;
+  --color-text-light: #888;
+  
+  /* Background Colors */
+  --bg-body: #f4f4f4;
+  --bg-light: #f8f9fa;
+  --bg-dark: #23272e;
+  --bg-code-dark: #1e1e1e;
+  --bg-header: #ccc;
+  
+  /* Border Colors */
+  --border-color: #ddd;
+  --border-color-dark: #333;
+  --border-color-darker: #222;
+  
+  /* Input Colors */
+  --input-border-color: #ccc;
+  --input-focus-border-color: #28a745;
+  --input-focus-shadow-color: rgba(40, 167, 69, 0.5);
+  
+  /* Code/Syntax Colors */
+  --code-bg: #fafafa;
+  --code-text: #d4d4d4;
+  --code-address: #569cd6;
+  --code-muted: #808080;
+  --code-highlight-bg: #264f78;
+  --code-modified: #f48771;
+  --code-ascii: #ce9178;
+  --code-comment: #6a9955;
+  
+  /* Syntax Highlighting */
+  --syntax-opcode: #0000ff;
+  --syntax-register: #008000;
+  --syntax-immediate: #ff6600;
+  --syntax-address: #800080;
+  --syntax-comment: #808080;
+  --syntax-label: #000080;
+  --syntax-directive: #800000;
+  --syntax-string: #008080;
+  --syntax-mnemonic: #c586c0;
+  --syntax-branch: #dcdcaa;
+  --syntax-loadstore: #4ec9b0;
+  
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 10px;
+  --spacing-lg: 15px;
+  --spacing-xl: 20px;
+  --spacing-gap: 1rem;
+  
+  /* Border Radius */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  
+  /* Typography */
+  --font-family: Arial, sans-serif;
+  --font-family-mono: 'Courier New', monospace;
+  --font-size-sm: 12px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --line-height-base: 1.5;
+  --line-height-tight: 1.6;
+  --line-height-relaxed: 1.8;
+  
+  /* Transitions */
+  --transition-fast: 0.15s;
+  --transition-base: 0.2s;
+  --transition-slow: 0.3s;
+  
+  /* Shadows */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --shadow-sidebar: -2px 0 8px rgba(0, 0, 0, 0.04);
+  
+  /* Component Sizes */
+  --button-height: 40px;
+  --input-padding: 10px;
+  --logo-size: 96px;
+  --memory-sidebar-width: 380px;
+  --left-sidebar-width: 250px;
+  
+  /* Layout */
+  --body-padding: 20px;
+  --container-height: calc(100vh - 40px);
+}

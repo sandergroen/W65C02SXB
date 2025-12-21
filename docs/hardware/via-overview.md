@@ -679,6 +679,214 @@ WAIT_ONE_SECOND:
         rts
 ```
 
+### Example 4: 8×8 Button Matrix with CA1 Positive-Edge Interrupt (No CPU Scan Loop)
+
+You can absolutely trigger an interrupt when **CA1 becomes high** (positive edge). The important detail is this:
+
+- An **8×8 matrix** still needs *some kind* of **scanning** to identify *which* of the 64 switches is down.
+- The trick is: you can move that scanning out of the CPU and into hardware (your 7493 counters), so the CPU does **not** need to run a scan loop.
+
+This example assumes:
+
+- Your external logic is already cycling through matrix positions.
+- A **74x238 (3-to-8 decoder)** is used to select the active row.
+- A **74x151 (8-to-1 multiplexer)** is used to select which column is being observed.
+- The **74x151 Y output goes high** when the *currently selected* (row, column) key is pressed.
+
+#### Hardware Setup (Concept)
+
+```text
+Hardware Components:
+┌──────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│  8×8 Button Matrix with row/column selection logic:              │
+│    Row select: 74x238 (decoder) ◄── row counter bits             │
+│    Col select: 74x151 (mux)     ◄── column counter bits          │
+│                                     Y output (pin 5) ─────► CA1  │
+│                                                                  │
+│  Two 7493 Counters (3-bit each):                                 │
+│    Counter 1 (Q0-Q2) ─────────► PA0, PA1, PA2  (row bits)        │
+│    Counter 2 (Q0-Q2) ─────────► PA3, PA4, PA5  (column bits)     │
+│                                                                  │
+│  Modifier keys wired as inputs (example):                        │
+│    PA6 ◄─────────────────────── SHIFT key (input)                │
+│    PA7 ◄─────────────────────── CONTROL key (input)              │
+│                                                                  │
+│  Scan clock source (choose one):                                 │
+│    Option A: External oscillator → 7493 clock                    │
+│    Option B: VIA Timer 1 PB7 output → 7493 clock                 │
+│                                                                  │
+└──────────────────────────────────────────────────────────────────┘
+When a button is pressed at the currently selected position:
+        - 74x151 Y goes HIGH
+  - CA1 sees a rising edge → IRQ
+  - VIA can latch Port A on CA1, so the CPU reads a stable row/col
+```
+
+#### Key Idea: Latch Port A on CA1
+
+If the counters are running continuously, PA0-PA5 can change while the CPU is responding to the interrupt.
+
+To make this robust, enable **Port A latching** (ACR bit 1). Then, on the CA1 rising edge, the VIA snapshots Port A into an internal latch.
+
+In other words: even if the counters move on a moment later, your interrupt service routine will still read the row/column value that was present at the exact instant CA1 went high.
+
+#### Complete Code Example
+
+```asm
+;===============================================================================
+; 8×8 BUTTON MATRIX - CA1 rising edge interrupt + Port A latch
+;===============================================================================
+;
+; Assumptions:
+; - PA0-PA5 are wired to the current scan position (row/col counters).
+; - CA1 receives a pulse that goes HIGH when the current position is pressed.
+; - Scanning is performed by external hardware (or by VIA Timer 1 PB7 output).
+;
+; ZP / RAM variables (example addresses)
+BUTTON_STATE    = $20           ; 0-63, $FF = none
+BUTTON_ROW      = $21           ; 0-7
+BUTTON_COL      = $22           ; 0-7
+BUTTON_MODS     = $23           ; Modifier bits captured from Port A (PA6/PA7)
+
+;===============================================================================
+; BUTTON_INIT - Configure VIA1 for CA1 rising-edge interrupts
+;===============================================================================
+BUTTON_INIT:
+        ; Port A is all inputs in this wiring:
+        ; - PA0-PA2: row counter bits
+        ; - PA3-PA5: column counter bits
+        ; - PA6: SHIFT key
+        ; - PA7: CONTROL key
+        lda     #$00
+        sta     VIA1_DDRA
+
+        ; Enable Port A latching on CA1 (ACR bit 1 = 1)
+        lda     VIA1_ACR
+        ora     #$02                    ; Set PA latch enable
+        sta     VIA1_ACR
+
+        ; Configure CA1 for POSITIVE edge triggering (rising edge)
+        lda     VIA1_PCR
+        ora     #$01                    ; Set bit 0: CA1 positive edge
+        sta     VIA1_PCR
+
+        ; Clear any pending CA1 interrupt (read Port A input register)
+        lda     VIA1_IRA
+
+        ; Enable CA1 interrupt in IER (bit 7=1 means “set enables”)
+        lda     #$82                    ; %10000010
+        sta     VIA1_IER
+
+        ; Initialize state
+        lda     #$FF
+        sta     BUTTON_STATE
+        rts
+
+;===============================================================================
+; CA1_INTERRUPT_HANDLER - Capture which button was pressed
+;===============================================================================
+; Reads latched PA0-PA5 (row/col) and stores decoded values.
+;===============================================================================
+CA1_INTERRUPT_HANDLER:
+        ; Reading IRA returns the latched Port A value (when latching enabled)
+        ; and clears the CA1 interrupt flag.
+        lda     VIA1_IRA
+        pha
+
+        ; Capture modifier keys from PA6/PA7.
+        ; Note: if your SHIFT/CONTROL keys are wired active-low, invert
+        ; these tests (e.g., by EOR #$C0 before masking).
+        and     #$C0                    ; Keep PA6/PA7
+        sta     BUTTON_MODS
+
+        ; Restore full latched value and keep only PA0-PA5 for row/column decode.
+        pla
+        and     #$3F
+
+        ; Save button number 0-63
+        sta     BUTTON_STATE
+
+        ; Row = bits 0-2
+        pha
+        and     #$07
+        sta     BUTTON_ROW
+
+        ; Column = bits 3-5
+        pla
+        lsr
+        lsr
+        lsr
+        sta     BUTTON_COL
+
+        rts
+
+;===============================================================================
+; IRQ_HANDLER (excerpt) - call CA1 handler when needed
+;===============================================================================
+IRQ_HANDLER:
+        pha
+        phx
+        phy
+
+        lda     VIA1_IFR
+        and     #$02                    ; CA1 flag
+        beq     @not_ca1
+
+        jsr     CA1_INTERRUPT_HANDLER
+
+@not_ca1:
+        ply
+        plx
+        pla
+        rti
+```
+
+#### Optional: Let the VIA generate the scan clock (still no CPU scan loop)
+
+If you don’t want an external oscillator, you can use **VIA Timer 1 PB7 output** as a hardware clock source for your 7493 counters.
+
+That way:
+
+- the counters keep scanning automatically,
+- the CPU does not run `BUTTON_SCAN`,
+- CA1 interrupt still captures the row/column instantly.
+
+```asm
+;===============================================================================
+; SCAN_CLOCK_INIT - Timer 1 free-running with PB7 output
+;===============================================================================
+; Wire PB7 to the 7493 clock input.
+;
+; Note: PB7 output mode is controlled by VIA1_ACR bits 7-6.
+;===============================================================================
+SCAN_CLOCK_INIT:
+        ; Make PB7 an output (Port B DDR bit 7)
+        lda     VIA1_DDRB
+        ora     #$80
+        sta     VIA1_DDRB
+
+        ; Timer 1 free-running + PB7 output (set bits 7-6 to 11)
+        lda     VIA1_ACR
+        and     #$3F
+        ora     #$C0
+        sta     VIA1_ACR
+
+        ; Load Timer 1 latch/counter to set scan speed.
+        ; (Value depends on your φ2 clock; adjust experimentally.)
+        lda     #$00
+        sta     VIA1_T1L-L
+        lda     #$20
+        sta     VIA1_T1C-H              ; Starts Timer 1
+        rts
+```
+
+#### Is it possible with “no scan” at all?
+
+If “no scan” means **nothing is cycling through positions** (no counter clock, no row/column stepping), then a matrix can’t tell you *which* button is pressed using only 6 position bits — because multiple buttons share the same wires.
+
+But if “no scan” means **the CPU isn’t scanning**, then yes: let your 7493 counters (or the VIA timer) do the scanning continuously, and use CA1 rising-edge IRQ + Port A latch to capture the exact position.
+
 ---
 
 ## Common Pitfalls

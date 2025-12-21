@@ -1,0 +1,105 @@
+/* ============================================================================
+   Assembly Editor Styles
+   ============================================================================ */
+
+.editor-header {
+  background: var(--bg-light);
+  border-bottom: 1px solid var(--border-color);
+  padding: var(--spacing-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editor-header h3 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.assembly-editor {
+  width: 100%;
+  flex: 1;
+  border: 1px solid var(--border-color);
+  outline: none;
+  padding: var(--spacing-lg);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  background: var(--code-bg);
+  overflow-y: auto;
+  white-space: pre;
+  word-wrap: normal;
+  overflow-wrap: normal;
+}
+
+.assembly-output {
+  border-top: 1px solid var(--border-color);
+  padding: var(--spacing-lg);
+  background: var(--bg-light);
+}
+
+.output-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--input-padding);
+}
+
+.output-header h4 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.assembly-output h4 {
+  margin: 0 0 var(--input-padding) 0;
+  color: var(--color-text);
+}
+
+#assemblyResult {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  background: var(--color-white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--input-padding);
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* Syntax Highlighting */
+.syntax-opcode {
+  color: var(--syntax-opcode);
+  font-weight: bold;
+}
+
+.syntax-register {
+  color: var(--syntax-register);
+  font-weight: bold;
+}
+
+.syntax-immediate {
+  color: var(--syntax-immediate);
+}
+
+.syntax-address {
+  color: var(--syntax-address);
+}
+
+.syntax-comment {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.syntax-label {
+  color: var(--syntax-label);
+  font-weight: bold;
+}
+
+.syntax-directive {
+  color: var(--syntax-directive);
+  font-weight: bold;
+}
+
+.syntax-string {
+  color: var(--syntax-string);
+}

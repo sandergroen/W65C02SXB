@@ -1,0 +1,85 @@
+/* ============================================================================
+   Disassembly View Styles
+   ============================================================================ */
+
+.disasm-view {
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+}
+
+.disasm-header-row {
+  display: flex;
+  gap: var(--spacing-xl);
+  line-height: var(--line-height-tight);
+  color: var(--code-comment);
+  border-bottom: 1px solid var(--border-color-dark);
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  user-select: none;
+}
+
+.disasm-row {
+  display: flex;
+  gap: var(--spacing-xl);
+  line-height: var(--line-height-relaxed);
+  padding: var(--spacing-xs) 0;
+  border-radius: var(--radius-sm);
+}
+
+.disasm-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.disasm-row.current-pc {
+  background: var(--code-highlight-bg);
+  border-left: 3px solid var(--primary-color);
+  margin-left: -3px;
+  padding-left: 3px;
+  font-weight: 600;
+  position: relative;
+}
+
+.disasm-row.current-pc::before {
+  content: '▶';
+  position: absolute;
+  left: -18px;
+  color: var(--primary-color);
+  font-size: 10px;
+}
+
+.disasm-address {
+  color: var(--code-address);
+  min-width: 60px;
+  user-select: none;
+}
+
+.disasm-bytes {
+  color: var(--code-muted);
+  min-width: 90px;
+  font-size: var(--font-size-sm);
+}
+
+.disasm-mnemonic {
+  color: var(--syntax-mnemonic);
+  min-width: 50px;
+  font-weight: bold;
+}
+
+.disasm-mnemonic.branch {
+  color: var(--syntax-branch);
+}
+
+.disasm-mnemonic.loadstore {
+  color: var(--syntax-loadstore);
+}
+
+.disasm-mnemonic.data {
+  color: var(--code-muted);
+  font-weight: normal;
+  font-style: italic;
+}
+
+.disasm-operand {
+  color: var(--code-ascii);
+  min-width: 100px;
+}

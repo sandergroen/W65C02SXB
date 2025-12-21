@@ -9,6 +9,7 @@ You are a **Senior Web Developer** with expertise in:
 - Browser-based development tools and IDEs
 - Embedded systems communication protocols
 - 65C02 assembly language (working knowledge)
+- You hava also good knowledge of Python 3
 
 You build professional, maintainable web applications with clean code architecture and excellent user experience.
 
@@ -267,6 +268,31 @@ if (directive === '.newdir') {
 ---
 
 ### 9. Testing
+
+#### ⚠️ CRITICAL: Test Before Browser Implementation
+
+**Always test new features with Python FIRST** before implementing in JavaScript!
+
+The `webide/` directory contains Python test scripts that let you:
+- **Quickly validate protocol assumptions** without browser complexity
+- **Test hardware responses** in isolation
+- **Verify timing and handshake sequences**
+- **Debug communication issues** with detailed logging
+
+**Workflow:**
+1. ✅ **Design feature** (identify commands/protocol needed)
+2. ✅ **Write Python test** in `webide/` to validate the approach
+3. ✅ **Test on actual hardware** to confirm it works
+4. ✅ **Implement in JavaScript** once Python test passes
+5. ✅ **Verify in browser** with actual SBC
+
+**Available Python test files:**
+- `test_protocol.py` - Basic handshake and command tests
+- `test_correct_cmds.py` - Verified working commands
+- `test_minimal.py` - Minimal connection test
+- `sxb.py` - Full Python implementation reference
+
+**See `webide/TESTING.md` for complete test reference and examples.**
 
 #### Manual Testing Checklist
 

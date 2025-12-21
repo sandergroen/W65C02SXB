@@ -1,0 +1,80 @@
+/* ============================================================================
+   Tab System Styles
+   ============================================================================ */
+
+.editor-tabs {
+  display: flex;
+  background: var(--bg-light);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0;
+  margin: 0;
+  gap: 0;
+}
+
+.tab-button {
+  padding: 12px 24px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  border-bottom: 3px solid transparent;
+  transition: all var(--transition-base) ease;
+  position: relative;
+}
+
+.tab-button:hover {
+  background: rgba(0, 0, 0, 0.03);
+  color: var(--color-text);
+}
+
+.tab-button.active {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+  background: var(--color-white);
+}
+
+.tab-button:focus {
+  outline: none;
+}
+
+.tab-content {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+}
+
+.tab-content.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Assembly Output View in Tab */
+.assembly-output-view {
+  flex: 1;
+  padding: var(--spacing-lg);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  background: var(--color-white);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  line-height: var(--line-height-base);
+}
+
+.assembly-output-view:empty::before {
+  content: 'Assemble code to see output...';
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+/* Include Editor (read-only) */
+#includeEditor {
+  background: var(--bg-light);
+  cursor: default;
+  user-select: text;
+}
+
+#includeEditor:focus {
+  outline: 2px solid var(--border-color);
+}

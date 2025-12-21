@@ -50,18 +50,45 @@
         </svg>
       </div>
       <nav class="header-nav">
-        <div class="connection-status" id="connectionStatus">
-          <span class="status-dot disconnected"></span>
-          <span class="status-text">Disconnected</span>
-        </div>
-        <button id="connectButton" class="button">Connect</button>
-        <button id="disconnectButton" class="button secondary" style="display: none;">Disconnect</button>
         <div class="toolbar">
-          <button id="getstate" class="button" disabled>State</button>
-          <button id="getinfo" class="button" disabled>Info</button>
-          <button id="memoryBtn" class="button" disabled>Memory</button>
+          <button id="connectButton" class="button button-with-status">
+            <span class="status-dot disconnected"></span>
+            <span>Connect</span>
+          </button>
+          <button id="disconnectButton" class="button secondary button-with-status" style="display: none;">
+            <span class="status-dot connected"></span>
+            <span>Disconnect</span>
+          </button>
+          <span class="toolbar-separator">|</span>
+          <select id="exampleSelector" class="input" style="min-width: 150px;">
+            <option value="">Load Example...</option>
+            <option value="basic">Basic Example</option>
+            <option value="include">Include File Demo</option>
+            <option value="loop">Loop Example</option>
+            <option value="blink">VIA1 LED Blink</option>
+            <option value="blink-pia">PIA1 LED Blink</option>
+          </select>
+          <button id="viewIncludeBtn" class="button secondary" style="display:none;">Include</button>
+          <button id="assembleButton" class="button">Assemble</button>
+          <button id="uploadButton" class="button" disabled>Upload</button>
+          <button id="showOutputBtn" class="button secondary" style="display:none;">Output</button>
+          <span class="toolbar-separator">|</span>
+          <input type="text" id="assemblyAddress" placeholder="Address" value="1000" class="input address-input">
+          <button id="setPcButton" class="button secondary" disabled>Set PC</button>
+          <span class="toolbar-separator">|</span>
+          <button id="runButton" class="button" disabled>Run</button>
           <button id="stepButton" class="button" disabled>Step</button>
-          <span id="stepStatus" class="step-status"></span>
+          <span class="toolbar-separator">|</span>
+          <button id="memoryBtn" class="button" disabled>Memory</button>
+          <span class="toolbar-separator">|</span>
+          <button id="opcodeRefBtn" class="button secondary" title="Opcode Reference">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <rect x="1" y="1" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="7" y="1" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="1" y="7" width="5" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="7" y="7" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </button>
         </div>
       </nav>
     </header>
@@ -94,49 +121,47 @@
     </div>
     <main>
       <div class="editor-container">
-        <div class="editor-header">
-          <h3>Assembly Editor</h3>
-          <div class="editor-controls">
-            <input type="text" id="assemblyAddress" placeholder="Load address (hex)" value="1000" class="input address-input">
-            <button id="exampleButton" class="button secondary">Load Example</button>
-            <button id="assembleButton" class="button">Assemble</button>
-            <button id="uploadButton" class="button" disabled>Upload to SBC</button>
-            <button id="setPcButton" class="button secondary" disabled>Set PC to Start</button>
-          </div>
+        <!-- Tab Navigation -->
+        <div class="editor-tabs">
+          <button class="tab-button active" data-tab="main">main.s</button>
+          <button class="tab-button" data-tab="include">w65c02sxb.inc</button>
+          <button class="tab-button" data-tab="output">Assembly Output</button>
         </div>
-        <div id="assemblyEditor" class="assembly-editor" contenteditable="true" spellcheck="false"></div>
-        <div class="assembly-output">
-          <h4>Assembly Output</h4>
-          <div id="assemblyResult"></div>
+        
+        <!-- Tab Contents -->
+        <div class="tab-content active" id="tab-main">
+          <div id="assemblyEditor" class="assembly-editor" contenteditable="true" spellcheck="false"></div>
+        </div>
+        
+        <div class="tab-content" id="tab-include">
+          <div id="includeEditor" class="assembly-editor" contenteditable="false" spellcheck="false"></div>
+        </div>
+        
+        <div class="tab-content" id="tab-output">
+          <div id="assemblyResult" class="assembly-output-view"></div>
         </div>
       </div>
       <aside class="memory-sidebar">
         <div class="memory-header">
-          <h3>Memory Viewer</h3>
-        </div>
-        <div class="memory-controls-bar">
-          <input type="text" id="memoryAddress" placeholder="Address (hex)" value="1000" class="input address-input">
-          <select id="memorySize" class="input">
-            <option value="64">64 bytes</option>
-            <option value="128">128 bytes</option>
-            <option value="256" selected>256 bytes</option>
-            <option value="512">512 bytes</option>
-          </select>
-          <div class="view-toggle">
-            <button id="viewHex" class="toggle-btn active">Hex</button>
-            <button id="viewDisasm" class="toggle-btn">Disasm</button>
-          </div>
-          <button id="refreshMemory" class="button">Refresh</button>
-          <button id="gotoPC" class="button secondary">Go to PC</button>
+          <h3>Disassembly</h3>
         </div>
         <div class="memory-viewer" id="memoryViewer">
-          <div class="memory-placeholder">Click Refresh to view memory</div>
+          <div class="memory-placeholder">Click Refresh to view disassembly</div>
         </div>
       </aside>
     </main>
-    <footer>
-    </footer>
   </div>
+
+  <!-- Assembly Output Dialog -->
+  <dialog id="assemblyDialog" class="info-dialog">
+    <div class="dialog-header">
+      <h3>Assembly Output</h3>
+      <button id="closeAssemblyDialog" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-content" id="assemblyDialogContent" style="font-family: monospace; white-space: pre-wrap;">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+  </dialog>
 
   <!-- System Info Dialog -->
   <dialog id="infoDialog" class="info-dialog">
@@ -152,7 +177,70 @@
     </div>
   </dialog>
 
+  <!-- Memory Hex Dump Dialog -->
+  <dialog id="memoryDialog" class="info-dialog memory-dialog">
+    <div class="dialog-header">
+      <h3>Memory Hex Dump</h3>
+      <button id="closeMemoryDialog" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="memory-controls-bar" style="padding: 10px; border-bottom: 1px solid #ddd;">
+      <input type="text" id="memoryDialogAddress" placeholder="Address (hex)" value="1000" class="input address-input">
+      <select id="memoryDialogSize" class="input">
+        <option value="64">64 bytes</option>
+        <option value="128">128 bytes</option>
+        <option value="256" selected>256 bytes</option>
+        <option value="512">512 bytes</option>
+        <option value="1024">1024 bytes</option>
+      </select>
+      <button id="refreshMemoryDialog" class="button">Refresh</button>
+    </div>
+    <div class="dialog-content" id="memoryDialogContent">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+    <div class="dialog-footer">
+      <button id="closeMemoryDialogBtn" class="button secondary">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Include File Dialog -->
+  <dialog id="includeDialog" class="info-dialog">
+    <div class="dialog-header">
+      <h3>W65C02SXB Include File</h3>
+      <button id="closeIncludeDialog" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-content" id="includeDialogContent" style="font-family: 'Courier New', monospace; white-space: pre; overflow: auto; max-height: 60vh;">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+    <div class="dialog-footer">
+      <button id="copyIncludeBtn" class="button">Copy to Clipboard</button>
+      <button id="closeIncludeDialogBtn" class="button secondary">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Opcode Reference Dialog -->
+  <dialog id="opcodeDialog" class="info-dialog opcode-dialog">
+    <div class="dialog-header">
+      <h3>65C02 Opcode Reference</h3>
+      <button id="closeOpcodeDialog" class="dialog-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-content opcode-content">
+      <div class="opcode-grid" id="opcodeGrid">
+        <!-- Opcode table will be generated by JavaScript -->
+      </div>
+      <div class="opcode-tooltip" id="opcodeTooltip" style="display: none;">
+        <div class="tooltip-hex"></div>
+        <div class="tooltip-mnemonic"></div>
+        <div class="tooltip-description"></div>
+        <div class="tooltip-mode"></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button id="closeOpcodeDialogBtn" class="button secondary">Close</button>
+    </div>
+  </dialog>
+
   <script src="disassembler.js"></script>
+  <script src="opcode-reference.js"></script>
   <script src="serial.js"></script>
   <script type="module" src="assembler.js"></script>
   <script type="module" src="editor.js"></script>

@@ -26,6 +26,142 @@ const ADDRESSING_MODES = {
   ZP_RELATIVE: 'zp,rel'
 };
 
+// W65C02SXB Built-in Symbols (loaded with .include "w65c02sxb.inc")
+const W65C02SXB_SYMBOLS = {
+  // Configuration
+  FOSC: 8000000,
+  
+  // Memory Map
+  RAM_START: 0x0000,
+  RAM_END: 0x7FFF,
+  ROM_START: 0x8000,
+  ROM_END: 0xFFFF,
+  CPU_STATE: 0x7E00,
+  
+  // Peripheral Base Addresses
+  ACIA1: 0x7F80,
+  PIA1: 0x7FA0,
+  VIA1: 0x7FC0,
+  VIA2: 0x7FE0,
+  
+  // ACIA Register Offsets
+  ACIA_DATA: 0x00,
+  ACIA_SR: 0x01,
+  ACIA_CMD: 0x02,
+  ACIA_CR: 0x03,
+  
+  // ACIA1 Registers
+  ACIA1_DATA: 0x7F80,
+  ACIA1_SR: 0x7F81,
+  ACIA1_CMD: 0x7F82,
+  ACIA1_CR: 0x7F83,
+  
+  // PIA Register Offsets
+  PIA_ORA: 0x00,
+  PIA_DDRA: 0x00,
+  PIA_CRA: 0x01,
+  PIA_ORB: 0x02,
+  PIA_DDRB: 0x02,
+  PIA_CRB: 0x03,
+  
+  // PIA1 Registers
+  PIA1_ORA: 0x7FA0,
+  PIA1_DDRA: 0x7FA0,
+  PIA1_CRA: 0x7FA1,
+  PIA1_ORB: 0x7FA2,
+  PIA1_DDRB: 0x7FA2,
+  PIA1_CRB: 0x7FA3,
+  
+  // VIA Register Offsets
+  VIA_IRB: 0x00,
+  VIA_ORB: 0x00,
+  VIA_ORA: 0x01,
+  VIA_IRA: 0x01,
+  VIA_DDRB: 0x02,
+  VIA_DDRA: 0x03,
+  VIA_T1CL: 0x04,
+  VIA_T1CH: 0x05,
+  VIA_T1LL: 0x06,
+  VIA_T1LH: 0x07,
+  VIA_T2CL: 0x08,
+  VIA_T2CH: 0x09,
+  VIA_SR: 0x0A,
+  VIA_ACR: 0x0B,
+  VIA_PCR: 0x0C,
+  VIA_IFR: 0x0D,
+  VIA_IER: 0x0E,
+  VIA_ORAN: 0x0F,
+  VIA_IRAN: 0x0F,
+  
+  // VIA1 Registers
+  VIA1_IRB: 0x7FC0,
+  VIA1_ORB: 0x7FC0,
+  VIA1_ORA: 0x7FC1,
+  VIA1_IRA: 0x7FC1,
+  VIA1_DDRB: 0x7FC2,
+  VIA1_DDRA: 0x7FC3,
+  VIA1_T1CL: 0x7FC4,
+  VIA1_T1CH: 0x7FC5,
+  VIA1_T1LL: 0x7FC6,
+  VIA1_T1LH: 0x7FC7,
+  VIA1_T2CL: 0x7FC8,
+  VIA1_T2CH: 0x7FC9,
+  VIA1_SR: 0x7FCA,
+  VIA1_ACR: 0x7FCB,
+  VIA1_PCR: 0x7FCC,
+  VIA1_IFR: 0x7FCD,
+  VIA1_IER: 0x7FCE,
+  VIA1_ORAN: 0x7FCF,
+  VIA1_IRAN: 0x7FCF,
+  
+  // VIA2 Registers (USB Interface)
+  VIA2_IRB: 0x7FE0,
+  VIA2_ORB: 0x7FE0,
+  VIA2_ORA: 0x7FE1,
+  VIA2_IRA: 0x7FE1,
+  VIA2_DDRB: 0x7FE2,
+  VIA2_DDRA: 0x7FE3,
+  VIA2_T1CL: 0x7FE4,
+  VIA2_T1CH: 0x7FE5,
+  VIA2_T1LL: 0x7FE6,
+  VIA2_T1LH: 0x7FE7,
+  VIA2_T2CL: 0x7FE8,
+  VIA2_T2CH: 0x7FE9,
+  VIA2_SR: 0x7FEA,
+  VIA2_ACR: 0x7FEB,
+  VIA2_PCR: 0x7FEC,
+  VIA2_IFR: 0x7FED,
+  VIA2_IER: 0x7FEE,
+  VIA2_ORAN: 0x7FEF,
+  VIA2_IRAN: 0x7FEF,
+  
+  // USB FIFO Control Signals
+  USB_TXE: 0x01,
+  USB_RXF: 0x02,
+  USB_WR: 0x04,
+  USB_RD: 0x08,
+  
+  // Processor Status Flags
+  P_CARRY: 0x01,
+  P_ZERO: 0x02,
+  P_IRQ_DISABLE: 0x04,
+  P_DECIMAL: 0x08,
+  P_BREAK: 0x10,
+  P_OVERFLOW: 0x40,
+  P_NEGATIVE: 0x80,
+  
+  // ASCII Constants
+  ASCII_NUL: 0x00,
+  ASCII_BEL: 0x07,
+  ASCII_BS: 0x08,
+  ASCII_TAB: 0x09,
+  ASCII_LF: 0x0A,
+  ASCII_CR: 0x0D,
+  ASCII_ESC: 0x1B,
+  ASCII_SPACE: 0x20,
+  ASCII_DEL: 0x7F
+};
+
 // Complete 65C02 instruction set with all addressing modes
 const INSTRUCTION_SET = {
   // ADC - Add with Carry
@@ -400,6 +536,9 @@ class Assembler65C02 {
     this.pc = startAddress;
     this.startAddress = startAddress;
     
+    // Check for include directive and load built-in symbols
+    this.checkForInclude(source);
+    
     const lines = this.preprocessSource(source);
     
     // First pass: collect labels and symbols
@@ -477,6 +616,29 @@ class Assembler65C02 {
     
     for (const line of lines) {
       try {
+        // Check for constant definition (SYMBOL = VALUE)
+        if (line.text.includes('=') && !line.text.includes(':')) {
+          const equalIndex = line.text.indexOf('=');
+          const symbolName = line.text.substring(0, equalIndex).trim();
+          const valueStr = line.text.substring(equalIndex + 1).trim();
+          
+          if (this.isValidLabel(symbolName)) {
+            try {
+              const value = this.parseNumber(valueStr);
+              if (this.symbols.has(symbolName)) {
+                this.addError(line.number, `Symbol '${symbolName}' already defined`);
+              } else {
+                this.symbols.set(symbolName, value);
+              }
+            } catch (error) {
+              this.addError(line.number, `Invalid constant value: ${valueStr}`);
+            }
+          } else {
+            this.addError(line.number, `Invalid symbol name: '${symbolName}'`);
+          }
+          continue; // Don't process as instruction
+        }
+        
         // Check for label
         if (line.text.includes(':')) {
           const colonIndex = line.text.indexOf(':');
@@ -518,6 +680,11 @@ class Assembler65C02 {
     for (const line of lines) {
       try {
         let instruction = line.text;
+        
+        // Skip constant definitions (already processed in first pass)
+        if (instruction.includes('=') && !instruction.includes(':')) {
+          continue;
+        }
         
         // Handle labels
         if (instruction.includes(':')) {
@@ -583,6 +750,10 @@ class Assembler65C02 {
       case 'EQU':
       case '.EQU':
         // Handle symbol definition
+        break;
+      case '.INCLUDE':
+        // Include directives are processed before assembly
+        // This is just a placeholder for when we encounter them during assembly
         break;
       case '.BYTE':
         const bytes = operand.split(',').map(b => this.parseNumber(b.trim()));
@@ -701,11 +872,21 @@ class Assembler65C02 {
   }
 
   /**
-   * Parse number from string
+   * Parse number from string (supports symbols and literals)
    */
   parseNumber(str) {
     str = str.trim();
     
+    // Check if it's a symbol
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(str)) {
+      if (this.symbols.has(str)) {
+        return this.symbols.get(str);
+      } else {
+        throw new Error(`Undefined symbol: ${str}`);
+      }
+    }
+    
+    // Parse literal value
     // Hexadecimal: $1234 or 0x1234
     if (str.startsWith('$')) {
       return parseInt(str.slice(1), 16);
@@ -919,6 +1100,33 @@ class Assembler65C02 {
    */
   addWarning(line, message) {
     this.warnings.push({ line, message });
+  }
+
+  /**
+   * Check for include directive and load built-in symbols
+   */
+  checkForInclude(source) {
+    // Check if source includes w65c02sxb.inc (with or without leading whitespace)
+    const includeRegex = /^\s*\.include\s+["'](w65c02sxb\.inc|sxb\.inc)["']/im;
+    const match = source.match(includeRegex);
+    
+    console.log('Checking for include directive...');
+    console.log('Regex test result:', includeRegex.test(source));
+    console.log('Match result:', match);
+    
+    if (match) {
+      console.log(`Found include directive: ${match[0]}`);
+      // Load all W65C02SXB built-in symbols
+      let count = 0;
+      for (const [name, value] of Object.entries(W65C02SXB_SYMBOLS)) {
+        this.symbols.set(name, value);
+        count++;
+      }
+      console.log(`✓ Loaded ${count} built-in W65C02SXB symbols`);
+      console.log('Sample symbols:', Array.from(this.symbols.entries()).slice(0, 5));
+    } else {
+      console.log('No include directive found. Include .include "w65c02sxb.inc" to use built-in symbols.');
+    }
   }
 
   /**

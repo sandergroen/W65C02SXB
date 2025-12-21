@@ -1,0 +1,55 @@
+/* ============================================================================
+   Base Styles - Reset and Fundamentals
+   ============================================================================ */
+
+/* Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Full Height Layout */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Body Base Styles */
+body {
+  font-family: var(--font-family);
+  line-height: var(--line-height-base);
+  background-color: var(--bg-body);
+  color: var(--color-text);
+  padding: var(--body-padding);
+}
+
+/* Utility Classes */
+.error {
+  color: var(--error-color);
+}
+
+.success {
+  color: var(--success-color);
+}
+
+.warning {
+  color: var(--warning-color);
+}
+
+/* Register Display */
+.reg {
+  display: inline-block;
+  width: 30px;
+}
+
+.status-info {
+  margin-left: 40px;
+}
+
+/* Output */
+#output {
+  width: 100%;
+  word-wrap: break-word;
+}
