@@ -10,11 +10,11 @@ The W65C02SXB has a carefully organized 64KB address space:
 64KB Total Address Space
 ┌─────────────────────────────────────────────────────────────┐
 │                                                             │
-│  $8000-$FFFF   ROM (32KB)      ████████████████████████████│
+│  $8000-$FFFF   ROM (32KB)      ████████████████████████████ │
 │                                                             │
-│  $7F80-$7FEF   I/O (112 bytes) ██                          │
+│  $7F80-$7FEF   I/O (112 bytes) ██                           │
 │                                                             │
-│  $0000-$7F7F   RAM (~32KB)     ████████████████████████████│
+│  $0000-$7F7F   RAM (~32KB)     ████████████████████████████ │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -80,18 +80,74 @@ $0000 └───────────────────────�
 
 ---
 
-## RAM Region ($0000-$7F7F)
+## RAM Region ($0000-$7EFF)
 
 ### Overview
 
-The W65C02SXB has **32KB of Static RAM (SRAM)**. This is where your programs store variables, the stack, and temporary data.
+The W65C02SXB has a **32KB SRAM chip**, but the top 256 bytes ($7F00-$7FFF) are decoded for I/O expansion by the board's chip select logic. This means **31.75KB is truly RAM**, while the top 256 bytes can map to peripheral devices.
 
 | Region | Address Range | Size | Purpose |
-|--------|---------------|------|---------|
+| ------ | ------------- | ---- | ------- |
 | Zero Page | $0000-$00FF | 256 bytes | Fast access variables |
 | Stack | $0100-$01FF | 256 bytes | CPU stack |
 | General RAM | $0200-$7DFF | ~31KB | Free for programs |
-| Firmware RAM | $7E00-$7F7F | 384 bytes | Reserved for monitor |
+| Firmware RAM | $7E00-$7EFF | 256 bytes | Reserved for monitor |
+| **I/O Expansion** | **$7F00-$7FFF** | **256 bytes** | **Decoded for peripherals** |
+
+**Important:** While the SRAM chip itself is 32KB ($0000-$7FFF), the board's address decoding "carves out" the region $7F00-$7FFF for I/O devices. The firmware uses $7F00-$7F7F as regular RAM since no I/O is mapped there, but $7F80-$7FEF is where the actual peripheral chips live.
+
+---
+
+## I/O Expansion Area ($7F00-$7FFF)
+
+### What is the I/O Expansion Area?
+
+The top 256 bytes of the 64KB address space are reserved for **memory-mapped I/O**. This is where hardware devices (chips) appear as if they were memory locations.
+
+**How it works:**
+
+When the CPU accesses addresses in the range $7F00-$7FFF, the board's **chip select** logic activates peripheral chips instead of (or alongside) RAM. This is how the CPU communicates with hardware - by reading and writing to these special addresses.
+
+### The I/O Map
+
+```text
+$7FFF ┌─────────────────────────────────────┐
+      │     VIA2 ($7FE0-$7FEF)              │  USB + ROM banking
+$7FE0 ├─────────────────────────────────────┤
+      │     (Unused $7FD0-$7FDF)            │
+$7FD0 ├─────────────────────────────────────┤
+      │     VIA1 ($7FC0-$7FCF)              │  General purpose I/O
+$7FC0 ├─────────────────────────────────────┤
+      │     (Unused $7FB0-$7FBF)            │
+$7FB0 ├─────────────────────────────────────┤
+      │     PIA1 ($7FA0-$7FAF)              │  Parallel I/O
+$7FA0 ├─────────────────────────────────────┤
+      │     (Unused $7F90-$7F9F)            │
+$7F90 ├─────────────────────────────────────┤
+      │     ACIA1 ($7F80-$7F8F)             │  Serial (optional)
+$7F80 ├─────────────────────────────────────┤
+      │     Firmware RAM ($7F00-$7F7F)      │  Can be used as RAM
+$7F00 └─────────────────────────────────────┘
+```
+
+**Why gaps?** Each peripheral has a 16-byte ($10) "slot", but only uses a few registers. The gaps are reserved for potential expansion or additional peripherals.
+
+### Example: Writing to Hardware
+
+When you write to $7FE0, you're not writing to RAM - you're sending a value to **VIA2 Port B**:
+
+```asm
+lda     #%00000100              ; Bit 2 = WR signal
+sta     $7FE0                   ; Write to VIA2 Port B
+```
+
+The VIA2 chip "sees" this write and changes its physical output pins. This is how software controls hardware!
+
+### Firmware RAM ($7F00-$7F7F)
+
+Notice that $7F00-$7F7F has no I/O chips mapped. The firmware uses this as regular RAM for its variables, since the SRAM chip still responds here. It's like a "bonus" 128 bytes between general RAM and the I/O region.
+
+---
 
 ### Zero Page ($0000-$00FF)
 
@@ -190,7 +246,7 @@ $7DFF └───────────────────────�
 The WDC firmware reserves this area for its own use:
 
 | Address | Size | Purpose |
-|---------|------|---------|
+| ------- | ---- | ------- |
 | $7E00-$7E0F | 16 | CPU state save area (A, X, Y, SP, P, PC) |
 | $7E10 | 1 | CPU type flag (0=NMOS, 1=CMOS) |
 | $7E11 | 1 | Interrupt source flag |
@@ -224,19 +280,19 @@ Reading a hardware register:
 
 ### I/O Chip Summary
 
-| Chip | Address | Purpose | Registers |
-|------|---------|---------|-----------|
-| ACIA1 | $7F80-$7F8F | Serial UART | 4 registers |
-| PIA1 | $7FA0-$7FAF | Parallel I/O | 4 registers |
-| VIA1 | $7FC0-$7FCF | General I/O, timers | 16 registers |
-| VIA2 | $7FE0-$7FEF | USB + ROM banking | 16 registers |
+| Chip  | Address     | Purpose             | Registers    |
+| ----- | ----------- | ------------------- | ------------ |
+| ACIA1 | $7F80-$7F8F | Serial UART         | 4 registers  |
+| PIA1  | $7FA0-$7FAF | Parallel I/O        | 4 registers  |
+| VIA1  | $7FC0-$7FCF | General I/O, timers | 16 registers |
+| VIA2  | $7FE0-$7FEF | USB + ROM banking   | 16 registers |
 
 ### ACIA1 - Serial Interface ($7F80-$7F8F)
 
 The W65C51N provides optional serial communication (RS-232 style):
 
 | Address | Register | Purpose |
-|---------|----------|---------|
+| ------- | -------- | ------- |
 | $7F80 | DATA | Transmit/Receive data byte |
 | $7F81 | SR | Status register |
 | $7F82 | CMD | Command register |
@@ -249,7 +305,7 @@ The W65C51N provides optional serial communication (RS-232 style):
 The W65C21 PIA provides additional parallel I/O:
 
 | Address | Register | Purpose |
-|---------|----------|---------|
+| ------- | -------- | ------- |
 | $7FA0 | ORA/DDRA | Port A data or direction |
 | $7FA1 | CRA | Control register A |
 | $7FA2 | ORB/DDRB | Port B data or direction |
@@ -262,7 +318,7 @@ The PIA is simpler than the VIA - just two 8-bit ports with basic handshaking.
 VIA1 is available for your projects:
 
 | Address | Register | Purpose |
-|---------|----------|---------|
+| ------- | -------- | ------- |
 | $7FC0 | ORB/IRB | Port B data |
 | $7FC1 | ORA/IRA | Port A data |
 | $7FC2 | DDRB | Port B direction |
@@ -282,7 +338,7 @@ VIA1 is available for your projects:
 VIA2 is **critical** - it handles USB communication and ROM bank selection:
 
 | Address | Register | Special Purpose on SXB |
-|---------|----------|------------------------|
+| ------- | -------- | ---------------------- |
 | $7FE0 | ORB/IRB | USB control signals (TXE#, RXF#, WR, RD#) |
 | $7FE1 | ORA/IRA | USB data bus (8-bit bidirectional) |
 | $7FE2 | DDRB | USB control direction |
@@ -292,7 +348,7 @@ VIA2 is **critical** - it handles USB communication and ROM bank selection:
 **USB Signals on Port B:**
 
 | Bit | Signal | Direction | Meaning |
-|-----|--------|-----------|---------|
+| --- | ------ | --------- | ------- |
 | 0 | TXE# | Input | 0 = Can send data |
 | 1 | RXF# | Input | 0 = Data available |
 | 2 | WR | Output | Pulse high to send |
@@ -330,12 +386,12 @@ The CPU can only see addresses $8000-$FFFF for ROM - that's 32KB. But the SXB ha
 
 Banks are selected by writing to VIA2's PCR register ($7FEC):
 
-| PCR Bit 4 (CB1) | PCR Bit 0 (CA1) | Bank | Content |
-|-----------------|-----------------|------|---------|
-| 0 | 0 | 0 | User program |
-| 0 | 1 | 1 | User program |
-| 1 | 0 | 2 | User program |
-| 1 | 1 | 3 | **WDC Firmware** |
+| PCR Bit 4 (CB1) | PCR Bit 0 (CA1) | Bank | Content          |
+| --------------- | --------------- | ---- | ---------------- |
+| 0               | 0               | 0    | User program     |
+| 0               | 1               | 1    | User program     |
+| 1               | 0               | 2    | User program     |
+| 1               | 1               | 3    | **WDC Firmware** |
 
 **Default:** Bank 3 is selected at reset (pull-up resistors on CA1/CB1).
 
@@ -343,11 +399,11 @@ Banks are selected by writing to VIA2's PCR register ($7FEC):
 
 The top 6 bytes of ROM are **critical** - they contain the interrupt vectors:
 
-| Address | Vector | Points To | Purpose |
-|---------|--------|-----------|---------|
-| $FFFA-$FFFB | NMI | $8104 | Non-Maskable Interrupt |
-| $FFFC-$FFFD | RESET | $8115 | Power-on/Reset |
-| $FFFE-$FFFF | IRQ | $8100 | IRQ/BRK |
+| Address     | Vector | Points To | Purpose                    |
+| ----------- | ------ | --------- | -------------------------- |
+| $FFFA-$FFFB | NMI    | $8104     | Non-Maskable Interrupt     |
+| $FFFC-$FFFD | RESET  | $8115     | Power-on/Reset             |
+| $FFFE-$FFFF | IRQ    | $8100     | IRQ/BRK                    |
 
 ```text
 Vector Layout:
@@ -392,14 +448,14 @@ The hardware uses **chip select** logic to enable only the correct device.
 
 ### Chip Select Map
 
-| Address Pattern | Active Device |
-|-----------------|---------------|
-| $0000-$7EFF | RAM |
-| $7F80-$7F8F | ACIA1 |
-| $7FA0-$7FAF | PIA1 |
-| $7FC0-$7FCF | VIA1 |
-| $7FE0-$7FEF | VIA2 |
-| $8000-$FFFF | ROM (current bank) |
+| Address Pattern | Active Device       |
+| --------------- | ------------------- |
+| $0000-$7EFF     | RAM                 |
+| $7F80-$7F8F     | ACIA1               |
+| $7FA0-$7FAF     | PIA1                |
+| $7FC0-$7FCF     | VIA1                |
+| $7FE0-$7FEF     | VIA2                |
+| $8000-$FFFF     | ROM (current bank)  |
 
 ---
 
@@ -510,7 +566,7 @@ CHECK_USB_STATUS:
 ## Summary
 
 | Region | Address | Size | Purpose |
-|--------|---------|------|---------|
+| ------ | ------- | ---- | ------- |
 | Zero Page | $0000-$00FF | 256 B | Fast variables, pointers |
 | Stack | $0100-$01FF | 256 B | CPU stack (automatic) |
 | Free RAM | $0200-$7DFF | ~31 KB | User programs and data |

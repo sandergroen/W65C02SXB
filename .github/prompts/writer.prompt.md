@@ -58,7 +58,7 @@ This project contains reverse-engineered firmware from the W65C02SXB development
 **Source Files:**
 - `src/main.s` - Entry point, interrupt vectors, CPU state management
 - `src/data.s` - Version strings, data tables
-- `src/code_bytes.s` - Assembled firmware code (to be documented)
+- `src/code_remainder.s` - Disassembled firmware code ($81A9–$853B) to be documented
 - `src/inc/*.inc` - Hardware definitions (VIA, PIA, ACIA registers)
 
 ---

@@ -7,7 +7,7 @@ The W65C02SXB communicates with your PC through USB, but **not** in the way you 
 What's the difference?
 
 | Feature | UART (Serial) | FIFO (FT245RL) |
-|---------|---------------|----------------|
+| --------- | --------------- | ---------------- |
 | Data transfer | Bit by bit | Byte at a time |
 | Timing | Baud rate critical | Self-paced |
 | Protocol | Start/stop bits | Simple handshake |
@@ -71,10 +71,10 @@ The FT245RL connects to **VIA2** at base address $7FE0:
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│                        FT245RL                               │
-│                     USB FIFO Chip                            │
+│                        FT245RL                              │
+│                     USB FIFO Chip                           │
 ├─────────────────────────────────────────────────────────────┤
-│                                                              │
+│                                                             │
 │  ┌─────────┐        ┌─────────┐        ┌─────────┐          │
 │  │  USB    │        │   TX    │        │   RX    │          │
 │  │Connector│◄──────►│  FIFO   │◄──────►│  FIFO   │          │
@@ -92,14 +92,14 @@ The FT245RL connects to **VIA2** at base address $7FE0:
     │  VIA2 Port A  │                             │  VIA2 Port B  │
     │    ($7FE1)    │                             │    ($7FE0)    │
     │               │                             │               │
-    │   D0 ◄───────►│ FT245 D0                    │ PB0 ◄──────── TXE#
-    │   D1 ◄───────►│ FT245 D1                    │ PB1 ◄──────── RXF#
-    │   D2 ◄───────►│ FT245 D2                    │ PB2 ────────► WR
-    │   D3 ◄───────►│ FT245 D3                    │ PB3 ────────► RD#
-    │   D4 ◄───────►│ FT245 D4                    │ PB4   (unused)
-    │   D5 ◄───────►│ FT245 D5                    │ PB5   (unused)
-    │   D6 ◄───────►│ FT245 D6                    │ PB6   (unused)
-    │   D7 ◄───────►│ FT245 D7                    │ PB7   (unused)
+    │   D0 ◄───────►│ FT245 D0                    │ PB0 ◄──────── │ TXE#
+    │   D1 ◄───────►│ FT245 D1                    │ PB1 ◄──────── │ RXF#
+    │   D2 ◄───────►│ FT245 D2                    │ PB2 ────────► │ WR
+    │   D3 ◄───────►│ FT245 D3                    │ PB3 ────────► │ RD#
+    │   D4 ◄───────►│ FT245 D4                    │ PB4  (unused) │
+    │   D5 ◄───────►│ FT245 D5                    │ PB5  (unused) │
+    │   D6 ◄───────►│ FT245 D6                    │ PB6  (unused) │
+    │   D7 ◄───────►│ FT245 D7                    │ PB7  (unused) │
     │               │                             │               │
     └───────────────┘                             └───────────────┘
          8-bit                                      Control
@@ -109,7 +109,7 @@ The FT245RL connects to **VIA2** at base address $7FE0:
 ### Pin Functions
 
 | FT245 Pin | VIA2 | Direction | Function |
-|-----------|------|-----------|----------|
+| ----------- | ------ | ----------- | ---------- |
 | D0-D7 | Port A | Bidirectional | 8-bit parallel data bus |
 | TXE# | PB0 | Input | **T**ransmit **E**mpty - LOW when can send |
 | RXF# | PB1 | Input | **R**eceive **F**ull - LOW when data available |
@@ -123,7 +123,7 @@ The `#` symbol means **active low** - the signal does its job when it's 0, not 1
 ## VIA2 Register Map
 
 | Address | Register | Read/Write | Function |
-|---------|----------|------------|----------|
+| --------- | ---------- | ------------ | ---------- |
 | $7FE0 | ORB/IRB | R/W | Port B data (control signals) |
 | $7FE1 | ORA/IRA | R/W | Port A data (USB data bus) |
 | $7FE2 | DDRB | R/W | Port B direction register |
@@ -240,36 +240,36 @@ Read Operation Timeline:
 
 Step 1: Check RXF#
         ┌─────────────────────────────────────────────┐
-        │ Loop: Is RXF# = 0?                         │
-        │       No  → Keep checking (data not ready) │
-        │       Yes → Proceed to step 2              │
+        │ Loop: Is RXF# = 0?                          │
+        │       No  → Keep checking (data not ready)  │
+        │       Yes → Proceed to step 2               │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 2: Assert RD# (pull low)
         ┌─────────────────────────────────────────────┐
-        │ Set PB3 = 0 (RD# active)                   │
-        │ FT245 places byte on D0-D7                 │
+        │ Set PB3 = 0 (RD# active)                    │
+        │ FT245 places byte on D0-D7                  │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 3: Wait for data setup (a few NOPs)
         ┌─────────────────────────────────────────────┐
-        │ Short delay for data lines to stabilize    │
+        │ Short delay for data lines to stabilize     │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 4: Read Port A
         ┌─────────────────────────────────────────────┐
         │ LDA VIA2_ORA ($7FE1)                        │
-        │ Byte is now in Accumulator                 │
+        │ Byte is now in Accumulator                  │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 5: Deassert RD# (release high)
         ┌─────────────────────────────────────────────┐
-        │ Set PB3 = 1 (RD# inactive)                 │
-        │ FT245 removes byte, advances FIFO          │
+        │ Set PB3 = 1 (RD# inactive)                  │
+        │ FT245 removes byte, advances FIFO           │
         └─────────────────────────────────────────────┘
 ```
 
@@ -315,37 +315,37 @@ Write Operation Timeline:
 
 Step 1: Check TXE#
         ┌─────────────────────────────────────────────┐
-        │ Loop: Is TXE# = 0?                         │
-        │       No  → Keep checking (buffer full)    │
-        │       Yes → Proceed to step 2              │
+        │ Loop: Is TXE# = 0?                          │
+        │       No  → Keep checking (buffer full)     │
+        │       Yes → Proceed to step 2               │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 2: Set Port A as output
         ┌─────────────────────────────────────────────┐
-        │ DDRA = $FF (all outputs)                   │
-        │ Write byte to ORA                          │
+        │ DDRA = $FF (all outputs)                    │
+        │ Write byte to ORA                           │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 3: Pulse WR high
         ┌─────────────────────────────────────────────┐
-        │ Set PB2 = 1 (WR active)                    │
-        │ FT245 latches the byte                     │
+        │ Set PB2 = 1 (WR active)                     │
+        │ FT245 latches the byte                      │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 4: Pulse WR low
         ┌─────────────────────────────────────────────┐
-        │ Set PB2 = 0 (WR inactive)                  │
-        │ Byte is now in TX FIFO                     │
+        │ Set PB2 = 0 (WR inactive)                   │
+        │ Byte is now in TX FIFO                      │
         └─────────────────────────────────────────────┘
                               │
                               ▼
 Step 5: Set Port A back to input
         ┌─────────────────────────────────────────────┐
-        │ DDRA = $00 (all inputs)                    │
-        │ Releases data bus                          │
+        │ DDRA = $00 (all inputs)                     │
+        │ Releases data bus                           │
         └─────────────────────────────────────────────┘
 ```
 
@@ -561,7 +561,7 @@ INIT_USB:
 Key points about the FT245RL USB FIFO:
 
 | Concept | Detail |
-|---------|--------|
+| --------- | -------- |
 | **Interface type** | Parallel FIFO, NOT serial UART |
 | **Data bus** | VIA2 Port A ($7FE1) - 8 bits bidirectional |
 | **Status signals** | TXE# (PB0), RXF# (PB1) - active low |

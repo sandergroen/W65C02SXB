@@ -77,7 +77,7 @@ to occur randomly in noise or corrupted data.
 
 ### Sync Code Location
 
-📁 [src/main.s](../../src/main.s) (via code_bytes.s at $81B3)
+📁 [src/main.s](../../src/main.s) and [src/code_remainder.s](../../src/code_remainder.s) (monitor loop at $81A9)
 
 ```asm
 ; Wait for USB sync sequence
@@ -151,7 +151,7 @@ The `RTS` instruction normally returns from a subroutine by pulling an address f
 ## Command Quick Reference
 
 | Cmd | Address | Name | Description |
-|-----|---------|------|-------------|
+| --- | ------- | ---- | ----------- |
 | 0 | $81F4 | VERSION | Get firmware version |
 | 1 | $81F9 | WRITE_MEM | Write bytes to memory |
 | 2 | $822C | READ_MEM | Read bytes from memory |

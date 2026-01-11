@@ -141,7 +141,7 @@ When you apply power to the W65C02SXB:
 When RESET goes high, the 65C02 performs an internal sequence:
 
 | Cycle | What Happens |
-|-------|--------------|
+| ----- | ------------ |
 | 1-2 | Internal initialization |
 | 3-4 | Read reset vector low byte from $FFFC |
 | 5-6 | Read reset vector high byte from $FFFD |
@@ -188,7 +188,7 @@ RESET_HANDLER:
 Just two instructions! But `SAVE_CPU_STATE` does all the heavy lifting.
 
 | Instruction | Purpose |
-|-------------|---------|
+| ----------- | ------- |
 | `JSR SAVE_CPU_STATE` | Initialize CPU state, detect features, set up hardware |
 | `JMP $81A9` | Enter main command loop (never returns) |
 
@@ -250,7 +250,7 @@ The firmware detects whether it's running on NMOS 6502 or CMOS 65C02 using the `
 Result stored at $7E10:
 
 | Value | CPU Type |
-|-------|----------|
+| ----- | -------- |
 | $00 | NMOS 6502 |
 | $01 | CMOS 65C02/65C02S |
 
@@ -310,7 +310,7 @@ The hardware init routine sets up VIA2 for USB communication:
 ### VIA2 Configuration Summary
 
 | Register | Value | Meaning |
-|----------|-------|---------|
+| -------- | ----- | ------- |
 | ACR ($7FEB) | $00 | No latching, no shift register |
 | PCR ($7FEC) | $00 | Default edge detection (Bank 3) |
 | ORB ($7FE0) | $18 | RD#=1, WR=0 (idle state) |
@@ -398,7 +398,7 @@ The main loop waits for commands from the USB host:
 The sync bytes `$55` and `$AA` serve multiple purposes:
 
 | Byte | Binary | Purpose |
-|------|--------|---------|
+| ---- | ------ | ------- |
 | $55 | 01010101 | Alternating bits - tests all data lines |
 | $AA | 10101010 | Inverse pattern - confirms clean channel |
 | $CC | 11001100 | Acknowledgment from board |
@@ -410,7 +410,7 @@ The sync bytes `$55` and `$AA` serve multiple purposes:
 After the boot sequence completes, the board is ready to receive commands:
 
 | Command | Handler | Function |
-|---------|---------|----------|
+| ------- | ------- | -------- |
 | 0 | $81F4 | Get version/info |
 | 1 | $81F9 | Write memory |
 | 2 | $822C | Read memory |
@@ -429,7 +429,7 @@ After the boot sequence completes, the board is ready to receive commands:
 Here's an approximate timeline of the boot sequence:
 
 | Time | Phase | What Happens |
-|------|-------|--------------|
+| ---- | ----- | ------------ |
 | 0 ms | Power On | Voltage rising |
 | 0-100 ms | Reset | RESET held low, clock starting |
 | ~100 ms | Vector Fetch | CPU reads $FFFC-$FFFD |
@@ -482,7 +482,7 @@ $8000-$FFFF  ROM (Bank 3)
 ### Board Doesn't Start
 
 | Symptom | Likely Cause | Solution |
-|---------|--------------|----------|
+| ------- | ------------ | -------- |
 | No LEDs | Power issue | Check USB connection |
 | Both bank LEDs on | Stuck in Bank 0 | Check VIA2 PCR |
 | No USB response | FT245 not ready | Wait longer, check drivers |
@@ -490,7 +490,7 @@ $8000-$FFFF  ROM (Bank 3)
 ### Corrupt State
 
 | Symptom | Likely Cause | Solution |
-|---------|--------------|----------|
+| ------- | ------------ | -------- |
 | Random crashes | Stack not initialized | Check SAVE_CPU_STATE |
 | Math errors | Decimal mode set | Ensure CLD executed |
 | Wrong bank | PCR misconfigured | Verify $7FEC = $00 |
@@ -500,7 +500,7 @@ $8000-$FFFF  ROM (Bank 3)
 ## Summary
 
 | Phase | Location | Key Actions |
-|-------|----------|-------------|
+| ----- | -------- | ----------- |
 | 1. Hardware Reset | - | Power stable, clock running |
 | 2. Vector Fetch | $FFFC-$FFFD | CPU reads $8115 |
 | 3. RESET_HANDLER | $8115 | JSR SAVE_CPU_STATE |

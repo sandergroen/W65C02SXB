@@ -51,14 +51,14 @@ Before reading this guide, you should understand:
 
 ## PIA vs VIA: Key Differences
 
-| Feature | PIA (W65C21) | VIA (W65C22) |
-|---------|--------------|--------------|
-| I/O Ports | 2 × 8-bit | 2 × 8-bit |
-| Timers | None | 2 timers |
-| Shift Register | No | Yes |
+| Feature         | PIA (W65C21)     | VIA (W65C22)     |
+| --------------- | ---------------- | ---------------- |
+| I/O Ports       | 2 × 8-bit        | 2 × 8-bit        |
+| Timers          | None             | 2 timers         |
+| Shift Register  | No               | Yes              |
 | Handshake Lines | CA1/CA2, CB1/CB2 | CA1/CA2, CB1/CB2 |
-| Register Count | 4 | 16 |
-| Complexity | Simple | Feature-rich |
+| Register Count  | 4                | 16               |
+| Complexity      | Simple           | Feature-rich     |
 
 The PIA is ideal when you just need basic parallel I/O without timers.
 
@@ -69,21 +69,21 @@ The PIA is ideal when you just need basic parallel I/O without timers.
 The PIA has only 4 register addresses, but clever design allows access to
 6 different functions:
 
-| Address | Register | Function |
-|---------|----------|----------|
-| $7FA0 | ORA/DDRA | Port A Data OR Direction (selected by CRA bit 2) |
-| $7FA1 | CRA | Control Register A |
-| $7FA2 | ORB/DDRB | Port B Data OR Direction (selected by CRB bit 2) |
-| $7FA3 | CRB | Control Register B |
+| Address | Register | Function                                         |
+|---------|----------|--------------------------------------------------|
+| $7FA0   | ORA/DDRA | Port A Data OR Direction (selected by CRA bit 2) |
+| $7FA1   | CRA      | Control Register A                               |
+| $7FA2   | ORB/DDRB | Port B Data OR Direction (selected by CRB bit 2) |
+| $7FA3   | CRB      | Control Register B                               |
 
 ### The Register Selection Trick
 
 The PIA uses a single address for two different registers:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │                 PIA Register Selection                       │
-├─────────────────────────────────────────────────────────────┤
+├──────────────────────────────────────────────────────────────┤
 │                                                              │
 │   Address $7FA0 accesses:                                    │
 │                                                              │
@@ -97,7 +97,7 @@ The PIA uses a single address for two different registers:
 │                                                              │
 │   Same logic applies to $7FA2 with CRB bit 2                 │
 │                                                              │
-└─────────────────────────────────────────────────────────────┘
+└──────────────────────────────────────────────────────────────┘
 ```
 
 This saves address space but requires careful programming.
@@ -109,9 +109,9 @@ This saves address space but requires careful programming.
 The Control Registers configure interrupts and handshake behavior:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │              Control Register Bit Layout                     │
-├─────────────────────────────────────────────────────────────┤
+├──────────────────────────────────────────────────────────────┤
 │                                                              │
 │   Bit:    7      6      5      4      3      2      1    0   │
 │         ┌────┬──────┬─────────────┬──────┬─────────────┐     │
@@ -125,39 +125,39 @@ The Control Registers configure interrupts and handshake behavior:
 │   Bit 2:        0=Select DDR, 1=Select Output Register       │
 │   Bits 1-0:     Cx1 interrupt control                        │
 │                                                              │
-└─────────────────────────────────────────────────────────────┘
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ### Bit 2: DDR/OR Selection
 
 This is the most important bit to understand:
 
-| CRA Bit 2 | $7FA0 Accesses | Purpose |
-|-----------|----------------|---------|
-| 0 | DDRA | Set pin directions |
-| 1 | ORA | Read/write port data |
+| CRA Bit 2 | $7FA0 Accesses | Purpose              |
+|-----------|----------------|----------------------|
+| 0         | DDRA           | Set pin directions   |
+| 1         | ORA            | Read/write port data |
 
 ### Bits 1-0: Cx1 Interrupt Control
 
-| Bit 1 | Bit 0 | Cx1 Behavior |
-|-------|-------|--------------|
-| 0 | 0 | IRQ disabled, negative edge sets flag |
-| 0 | 1 | IRQ enabled, negative edge |
-| 1 | 0 | IRQ disabled, positive edge sets flag |
-| 1 | 1 | IRQ enabled, positive edge |
+| Bit 1 | Bit 0 | Cx1 Behavior                              |
+|-------|-------|-------------------------------------------|
+| 0     | 0     | IRQ disabled, negative edge sets flag     |
+| 0     | 1     | IRQ enabled, negative edge                |
+| 1     | 0     | IRQ disabled, positive edge sets flag     |
+| 1     | 1     | IRQ enabled, positive edge                |
 
 ### Bits 5-3: Cx2 Mode Control
 
-| Bits 5-4-3 | Cx2 Function |
-|------------|--------------|
-| 000 | Input, negative edge, IRQ disabled |
-| 001 | Input, negative edge, IRQ enabled |
-| 010 | Input, positive edge, IRQ disabled |
-| 011 | Input, positive edge, IRQ enabled |
-| 100 | Handshake output mode |
-| 101 | Pulse output mode |
-| 110 | Manual output: LOW |
-| 111 | Manual output: HIGH |
+| Bits 5-4-3 | Cx2 Function                       |
+|------------|------------------------------------|
+| 000        | Input, negative edge, IRQ disabled |
+| 001        | Input, negative edge, IRQ enabled  |
+| 010        | Input, positive edge, IRQ disabled |
+| 011        | Input, positive edge, IRQ enabled  |
+| 100        | Handshake output mode              |
+| 101        | Pulse output mode                  |
+| 110        | Manual output: LOW                 |
+| 111        | Manual output: HIGH                |
 
 ---
 
@@ -400,12 +400,12 @@ PIA_IRQ_HANDLER:
 
 Interrupt flags are cleared by reading the corresponding data register:
 
-| Flag | Cleared By |
-|------|------------|
-| CRA bit 7 (CA1) | Reading ORA |
-| CRA bit 6 (CA2) | Reading ORA |
-| CRB bit 7 (CB1) | Reading ORB |
-| CRB bit 6 (CB2) | Reading ORB |
+| Flag            | Cleared By   |
+|-----------------|--------------|
+| CRA bit 7 (CA1) | Reading ORA  |
+| CRA bit 6 (CA2) | Reading ORA  |
+| CRB bit 7 (CB1) | Reading ORB  |
+| CRB bit 6 (CB2) | Reading ORB  |
 
 ---
 
@@ -414,9 +414,9 @@ Interrupt flags are cleared by reading the corresponding data register:
 On the W65C02SXB board, PIA1 is available for user expansion:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │              PIA1 on W65C02SXB                               │
-├─────────────────────────────────────────────────────────────┤
+├──────────────────────────────────────────────────────────────┤
 │                                                              │
 │   Base Address: $7FA0                                        │
 │                                                              │
@@ -433,7 +433,7 @@ On the W65C02SXB board, PIA1 is available for user expansion:
 │   Note: The WDC firmware does not use the PIA.               │
 │         It's available for your own projects!                │
 │                                                              │
-└─────────────────────────────────────────────────────────────┘
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -561,14 +561,14 @@ PIA1_DDRA = $7FA0               ; Same address!
 
 ## Summary
 
-| Concept | Description |
-|---------|-------------|
-| Base Address | PIA1 at $7FA0 on W65C02SXB |
-| Ports | Two 8-bit ports (A and B) |
-| Direction | DDR: 0=input, 1=output |
-| Register Select | CRA/CRB bit 2: 0=DDR, 1=OR |
-| Handshake Lines | CA1/CA2 for Port A, CB1/CB2 for Port B |
-| Interrupts | Flags in CRA/CRB bits 7-6, cleared by reading data |
+| Concept         | Description                                        |
+|-----------------|----------------------------------------------------|
+| Base Address    | PIA1 at $7FA0 on W65C02SXB                         |
+| Ports           | Two 8-bit ports (A and B)                          |
+| Direction       | DDR: 0=input, 1=output                             |
+| Register Select | CRA/CRB bit 2: 0=DDR, 1=OR                         |
+| Handshake Lines | CA1/CA2 for Port A, CB1/CB2 for Port B             |
+| Interrupts      | Flags in CRA/CRB bits 7-6, cleared by reading data |
 
 ### Configuration Checklist
 

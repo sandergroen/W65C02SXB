@@ -37,7 +37,7 @@ The routine does four main things:
 ├─────────────────────────────────────────────────────────────┤
 │  1. Save CPU registers to RAM ($7E00-$7E0F)                 │
 │  2. Detect CPU type (NMOS 6502 vs CMOS 65C02)               │
-│  3. Initialize indirect interrupt vectors                    │
+│  3. Initialize indirect interrupt vectors                   │
 │  4. Set up hardware via $8476                               │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -53,7 +53,7 @@ The routine does four main things:
 The routine saves CPU state to these addresses:
 
 | Address | Content | Description |
-|---------|---------|-------------|
+| ------- | ------- | ----------- |
 | $7E00 | A | Accumulator value |
 | $7E02 | X | X register value |
 | $7E04 | Y | Y register value |
@@ -64,7 +64,7 @@ The routine saves CPU state to these addresses:
 Additional status bytes:
 
 | Address | Purpose |
-|---------|---------|
+| ------- | ------- |
 | $7E01, $7E03, $7E05 | High bytes (always $00 for 8-bit values) |
 | $7E0B | Entry type flag |
 | $7E0D | Status flag |
@@ -317,7 +317,7 @@ This is fascinating! The `WAI` (Wait for Interrupt) instruction exists only on t
 Here's the detection logic:
 
 | CPU Type | What $FB Does | Carry After | Result |
-|----------|---------------|-------------|--------|
+| -------- | ------------- | ----------- | ------ |
 | NMOS 6502 | Undefined (often NOP-like) | Stays as set (1 or 0) | May vary |
 | CMOS 65C02 | WAI - waits, then continues | Preserved from before | X = 1 |
 
@@ -456,7 +456,7 @@ The CPU detection allows code to work on both NMOS 6502 and CMOS 65C02:
 ## Summary
 
 | Step | What Happens |
-|------|--------------|
+| ---- | ------------ |
 | 1 | Save P and A to stack (preserve original values) |
 | 2 | Disable interrupts and clear decimal mode |
 | 3 | Store X and Y directly to RAM |

@@ -27,7 +27,8 @@ This project is focused on **reverse engineering the firmware-dump.bin** (WDC fa
 
 ### Documentation
 
-- **HARDWARE.md** - Complete hardware documentation of the W65C02SXB board
+- **QUICKREF.md** - Quick hardware reference (I/O addresses, registers)
+- **docs/** - Complete technical documentation (concepts, architecture, hardware)
 - **datasheets/** - Hardware datasheets directory:
   - `W65C02SXB.pdf` - Board documentation
   - `W65C02SXB-schematic.pdf` - **Board schematic (CRITICAL)**
@@ -55,16 +56,17 @@ $8000-$FFFF : ROM (32KB window into 128KB Flash)
 
 Bank selection via **VIA2 CA1/CB1** (PCR register at $7FEC):
 
-| CA1 | CB1 | Bank | Address Range | Usage |
-|-----|-----|------|---------------|-------|
-|  0  |  0  |  0   | $00000-$07FFF | User bank |
-|  0  |  1  |  1   | $08000-$0FFFF | User bank |
-|  1  |  0  |  2   | $10000-$17FFF | User bank |
-|  1  |  1  |  3   | $18000-$1FFFF | **WDC firmware (PRIMARY TARGET)** |
+| CA1 | CB1 | Bank | Address Range | Usage                              |
+|-----|-----|------|---------------|------------------------------------|
+|  0  |  0  |  0   | $00000-$07FFF | User bank                          |
+|  0  |  1  |  1   | $08000-$0FFFF | User bank                          |
+|  1  |  0  |  2   | $10000-$17FFF | User bank                          |
+|  1  |  1  |  3   | $18000-$1FFFF | **WDC firmware (PRIMARY TARGET)**  |
 
 ### USB Communication (NOT Serial!)
 
 The board uses an **FT245RL USB FIFO chip** connected to VIA2:
+
 - **VIA2 Port A** ($7FE1): 8-bit bidirectional data bus
 - **VIA2 Port B** ($7FE0): Control signals
   - Bit 0: TXE# (input) - Low when can transmit
@@ -92,8 +94,8 @@ $FFFE-$FFFF : IRQ/BRK vector
 
 ### Documentation
 
-- ca65 Manual: https://www.cc65.org/doc/ca65-4.html
-- cc65 Project: https://www.cc65.org/
+- ca65 Manual: <https://www.cc65.org/doc/ca65-4.html>
+- cc65 Project: <https://www.cc65.org/>
 
 ### Installation (macOS)
 
@@ -145,7 +147,7 @@ brew install cc65
 
 ### Suggested Structure
 
-```
+```text
 firmware/
 ├── src/
 │   ├── main.s          # Entry point, vectors, initialization
@@ -256,7 +258,7 @@ When analyzing code:
 
 1. **Cross-reference with schematic** (`W65C02SXB-schematic.pdf`)
 2. **Check chip datasheets** for register functions
-3. **Verify with HARDWARE.md** for board-specific details
+3. **Verify with QUICKREF.md** for I/O addresses and `docs/hardware/` for details
 4. **Note any discrepancies** between documentation and code
 
 ## ca65 Assembler Specifics
@@ -292,7 +294,7 @@ CONST   =       $1234   ; Traditional (also works in ca65)
 
 You'll need to create a `sxb.cfg` file defining memory layout:
 
-```
+```text
 MEMORY {
     RAM:   start = $0000, size = $8000, type = rw, file = "";
     ROM:   start = $8000, size = $8000, type = ro, file = %O, fill = yes;
@@ -322,13 +324,13 @@ OBJECTS = $(SOURCES:.s=.o)
 all: sxb.bin
 
 sxb.bin: $(OBJECTS)
-	$(LD) $(LDFLAGS) -o $@ $(OBJECTS)
+    $(LD) $(LDFLAGS) -o $@ $(OBJECTS)
 
 %.o: %.s
-	$(AS) $(ASFLAGS) -o $@ $<
+    $(AS) $(ASFLAGS) -o $@ $<
 
 clean:
-	rm -f $(OBJECTS) sxb.bin sxb.map
+    rm -f $(OBJECTS) sxb.bin sxb.map
 ```
 
 ## Testing and Verification
@@ -348,6 +350,7 @@ diff -u original.hex rebuilt.hex
 ### Functional Testing
 
 Since this is for **learning only**:
+
 - **DO NOT flash** rebuilt ROM to actual hardware yet
 - **Focus on understanding** the code first
 - **Document findings** in comments and separate notes
@@ -366,7 +369,7 @@ When encountering unclear code:
 
 When working on this project, an agent should:
 
-- [ ] Read and understand **HARDWARE.md** completely
+- [ ] Read **QUICKREF.md** for I/O addresses and **docs/** for detailed documentation
 - [ ] Review **W65C02SXB-schematic.pdf** for hardware details
 - [ ] Check relevant datasheets (FT245RL, SST39SF, W65C22)
 - [ ] Extract and analyze interrupt vectors from firmware-dump.bin

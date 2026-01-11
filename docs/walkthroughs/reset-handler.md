@@ -170,13 +170,13 @@ CPU State After Reset:
 
 This calls the `SAVE_CPU_STATE` routine, which does extensive initialization:
 
-| Task | What It Does |
-|------|--------------|
-| Save registers | Stores A, X, Y, SP, P to RAM ($7E00-$7E0C) |
-| Clear decimal mode | Executes `CLD` for safe arithmetic |
-| Detect CPU type | Tests if NMOS 6502 or CMOS 65C02 |
-| Init interrupt vectors | Sets up indirect vectors at $7E70-$7E73 |
-| Initialize hardware | Calls $8476 to set up VIA chips |
+| Task                   | What It Does                                 |
+| ---------------------- | -------------------------------------------- |
+| Save registers         | Stores A, X, Y, SP, P to RAM ($7E00-$7E0C)   |
+| Clear decimal mode     | Executes `CLD` for safe arithmetic           |
+| Detect CPU type        | Tests if NMOS 6502 or CMOS 65C02             |
+| Init interrupt vectors | Sets up indirect vectors at $7E70-$7E73      |
+| Initialize hardware    | Calls $8476 to set up VIA chips              |
 
 For a complete breakdown, see [CPU State Save](cpu-state-save.md).
 
@@ -215,7 +215,7 @@ The code at $81A9 is the **main command loop**. Let's disassemble the first few 
 
 ```asm
 ; $81A9 - Main initialization and command loop
-; Disassembly of code_bytes.s
+; Disassembly context from code_remainder.s ($81A9–$853B)
 
 $81A9:  ldx     #$04            ; Copy 5 bytes from zero page
 $81AB:  lda     $00,x           ; Read from $00-$04
@@ -374,21 +374,21 @@ Same technique for NMI. Default handlers are set by `SAVE_CPU_STATE`:
 
 | Vector | RAM Address | Default Handler |
 |--------|-------------|-----------------|
-| IRQ | $7E70-$7E71 | $8404 |
-| NMI | $7E72-$7E73 | $841E |
+| IRQ    | $7E70-$7E71 | $8404           |
+| NMI    | $7E72-$7E73 | $841E           |
 
 ---
 
 ## Summary
 
-| Step | Address | What Happens |
-|------|---------|--------------|
-| 1 | $FFFC-$FFFD | CPU reads reset vector ($8115) |
-| 2 | $8115 | `JSR SAVE_CPU_STATE` |
-| 3 | $811B | Save registers, detect CPU, init hardware |
-| 4 | $8118 | `JMP $81A9` to main loop |
-| 5 | $81A9 | Save zero page, wait for USB sync |
-| 6 | $81B3+ | Process commands in loop |
+| Step | Address     | What Happens                               |
+| ---- | ----------- | ------------------------------------------ |
+| 1    | $FFFC-$FFFD | CPU reads reset vector ($8115)             |
+| 2    | $8115       | `JSR SAVE_CPU_STATE`                       |
+| 3    | $811B       | Save registers, detect CPU, init hardware  |
+| 4    | $8118       | `JMP $81A9` to main loop                   |
+| 5    | $81A9       | Save zero page, wait for USB sync          |
+| 6    | $81B3+      | Process commands in loop                   |
 
 ### Key Takeaways
 

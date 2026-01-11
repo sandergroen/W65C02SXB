@@ -22,8 +22,24 @@ ASFLAGS  = -t none -l $(BUILD_DIR)/$(<F).lst -I $(SRC_DIR)
 LDFLAGS  = -C sxb.cfg -m $(BUILD_DIR)/sxb.map -vm
 
 # Source files
+# NOTE: Order is critical for binary address alignment!
+# Refactored structure:
+#   - data.s: Header, version string ($8000-$80FF)
+#   - main.s: Reset handler, vectors ($8100-$81A8)
+#   - monitor.s: Monitor sync loop ($81A9-$81F9)
+#   - commands.s: Command handlers ($81FA-$8403)
+#   - interrupts.s: IRQ/BRK handlers ($8404-$846D)
+#   - usb.s: USB FIFO routines ($8476-$851E) [REFACTORED]
+#   - banking.s: ROM banking helpers ($8529-$8530) [REFACTORED]
+#   - via2.s: Legacy module (imports & re-exports)
 SOURCES  = $(SRC_DIR)/data.s \
-           $(SRC_DIR)/main.s
+	   $(SRC_DIR)/main.s \
+	   $(SRC_DIR)/monitor.s \
+	   $(SRC_DIR)/commands.s \
+	   $(SRC_DIR)/interrupts.s \
+	   $(SRC_DIR)/usb.s \
+	   $(SRC_DIR)/banking.s \
+	   $(SRC_DIR)/via2.s
 
 # Object files
 OBJECTS  = $(SOURCES:$(SRC_DIR)/%.s=$(BUILD_DIR)/%.o)

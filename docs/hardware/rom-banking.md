@@ -55,7 +55,7 @@ The 65C02 has a **16-bit address bus**, which means:
 On the W65C02SXB:
 
 | Address Range | Size | Content |
-|---------------|------|---------|
+| --------------- | ------ | --------- |
 | $0000-$7EFF | ~32KB | RAM |
 | $7F00-$7FFF | 256 bytes | I/O Chips (VIA, PIA, ACIA) |
 | $8000-$FFFF | 32KB | ROM (banked!) |
@@ -89,7 +89,7 @@ ROM banking adds **extra address lines** (A15, A16) outside the CPU:
 ### Bank Layout
 
 | Bank | VIA2 Pins | Flash Address | CPU Address | Purpose |
-|------|-----------|---------------|-------------|---------|
+| ------ | ----------- | --------------- | ------------- | --------- |
 | 0 | CA1=0, CB1=0 | $00000-$07FFF | $8000-$FFFF | User code |
 | 1 | CA1=0, CB1=1 | $08000-$0FFFF | $8000-$FFFF | User code |
 | 2 | CA1=1, CB1=0 | $10000-$17FFF | $8000-$FFFF | User code |
@@ -165,14 +165,14 @@ PCR Register ($7FEC):
 Only **two bits** control ROM banking:
 
 | Bit | Name | Effect |
-|-----|------|--------|
+| ----- | ------ | -------- |
 | Bit 0 | CA1C | Controls CA1 edge/bank A15 |
 | Bit 4 | CB1C | Controls CB1 edge/bank A16 |
 
 ### Bank Selection Truth Table
 
 | CB1C (Bit 4) | CA1C (Bit 0) | Bank | PCR Value (others = 0) |
-|--------------|--------------|------|------------------------|
+| -------------- | -------------- | ------ | ------------------------ |
 | 0 | 0 | 0 | $00 |
 | 0 | 1 | 1 | $01 |
 | 1 | 0 | 2 | $10 |
@@ -187,7 +187,7 @@ Only **two bits** control ROM banking:
 The W65C02SXB has two LEDs that show the current ROM bank:
 
 | LED | Signal | Bank 0 | Bank 1 | Bank 2 | Bank 3 |
-|-----|--------|--------|--------|--------|--------|
+| ----- | -------- | -------- | -------- | -------- | -------- |
 | FA15 | Flash A15 | ON | OFF | ON | OFF |
 | FAMS | Flash AMS | ON | ON | OFF | OFF |
 
@@ -511,7 +511,7 @@ SWITCH_BANK:
 Key points about ROM banking:
 
 | Concept | Detail |
-|---------|--------|
+| --------- | -------- |
 | **Total Flash** | 128KB divided into 4 × 32KB banks |
 | **Visible at once** | Only one 32KB bank ($8000-$FFFF) |
 | **Selection method** | VIA2 PCR register at $7FEC |

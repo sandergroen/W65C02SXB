@@ -7,7 +7,7 @@ The **W65C22 VIA** (Versatile Interface Adapter) is one of the most powerful and
 The W65C02SXB has **two** VIA chips:
 
 | VIA | Address | Main Purpose |
-|-----|---------|--------------|
+| ----- | --------- | -------------- |
 | VIA1 | $7FC0-$7FCF | General purpose I/O, user expansion |
 | VIA2 | $7FE0-$7FEF | USB communication, ROM banking |
 
@@ -51,7 +51,7 @@ Before diving in, you should understand:
 Each VIA has 16 registers, accessed at consecutive addresses:
 
 | Offset | Name | Read | Write | Description |
-|--------|------|------|-------|-------------|
+| -------- | ------ | ------ | ------- | ------------- |
 | $0 | ORB/IRB | IRB | ORB | Port B data |
 | $1 | ORA/IRA | IRA | ORA | Port A data |
 | $2 | DDRB | DDRB | DDRB | Port B data direction |
@@ -72,7 +72,7 @@ Each VIA has 16 registers, accessed at consecutive addresses:
 ### Absolute Addresses
 
 | Register | VIA1 | VIA2 |
-|----------|------|------|
+| ---------- | ------ | ------ |
 | ORB/IRB | $7FC0 | $7FE0 |
 | ORA/IRA | $7FC1 | $7FE1 |
 | DDRB | $7FC2 | $7FE2 |
@@ -124,7 +124,7 @@ To read or write port data:
 **Important:** The registers have different names for read vs write:
 
 | Operation | Port A | Port B |
-|-----------|--------|--------|
+| --------- | ------ | ------ |
 | Read | IRA (Input Register A) | IRB (Input Register B) |
 | Write | ORA (Output Register A) | ORB (Output Register B) |
 
@@ -216,7 +216,7 @@ Timer Countdown:
 Timer 1 is the more versatile timer:
 
 | Mode | Description |
-|------|-------------|
+| ---- | ----------- |
 | One-shot | Count down once, generate IRQ |
 | Free-running | Auto-reload and count down repeatedly |
 | PB7 output | Can toggle PB7 on each timeout |
@@ -224,7 +224,7 @@ Timer 1 is the more versatile timer:
 ### Timer 1 Registers
 
 | Register | Address | Purpose |
-|----------|---------|---------|
+| -------- | ------- | ------- |
 | T1C-L | $04 | Counter low byte (read/write) |
 | T1C-H | $05 | Counter high byte (starts timer on write) |
 | T1L-L | $06 | Latch low byte |
@@ -260,7 +260,7 @@ Timer 1 is the more versatile timer:
 Timer 2 is simpler:
 
 | Mode | Description |
-|------|-------------|
+| ---- | ----------- |
 | One-shot | Count down once from T2C-H/T2C-L |
 | Pulse counting | Count pulses on PB6 |
 
@@ -320,7 +320,7 @@ SR: [7][6][5][4][3][2][1][0]
 The Auxiliary Control Register (ACR) bits 2-4 control shift register mode:
 
 | ACR Bits 4-2 | Mode |
-|--------------|------|
+| ------------ | ---- |
 | 000 | Disabled |
 | 001 | Shift in under T2 control |
 | 010 | Shift in under φ2 control |
@@ -349,7 +349,7 @@ ACR Register ($0B):
 ### ACR Bit Details
 
 | Bits | Name | Values |
-|------|------|--------|
+| ---- | ---- | ------ |
 | 7-6 | T1 Control | 00=One-shot, 01=Free-run, 1x=PB7 output |
 | 5 | T2 Control | 0=One-shot, 1=Count PB6 pulses |
 | 4-2 | SR Control | See shift register modes above |
@@ -385,7 +385,7 @@ PCR Register ($0C):
 ### CA1 and CB1 Edge Selection
 
 | Bit | Value | Effect |
-|-----|-------|--------|
+| --- | ----- | ------ |
 | Bit 0 (CA1) | 0 | Negative edge triggers |
 | Bit 0 (CA1) | 1 | Positive edge triggers |
 | Bit 4 (CB1) | 0 | Negative edge triggers |
@@ -426,7 +426,7 @@ Bank Selection:
 CA2 and CB2 have more complex modes:
 
 | Bits 7-5 / 3-1 | Mode |
-|----------------|------|
+| -------------- | ---- |
 | 000 | Input, negative edge sets flag |
 | 001 | Input, negative edge sets flag (independent) |
 | 010 | Input, positive edge sets flag |
@@ -477,7 +477,7 @@ Interrupt Flow:
 ### IFR Bits (Interrupt Flag Register)
 
 | Bit | Name | Source |
-|-----|------|--------|
+| --- | ---- | ------ |
 | 7 | IRQ | Set if any enabled interrupt is active |
 | 6 | T1 | Timer 1 timeout |
 | 5 | T2 | Timer 2 timeout |
@@ -492,7 +492,7 @@ Interrupt Flow:
 Same bit positions as IFR, but **bit 7 is special**:
 
 | Bit 7 | Effect on Write |
-|-------|-----------------|
+| ----- | --------------- |
 | 0 | Clear the bits that are 1 in bits 6-0 |
 | 1 | Set the bits that are 1 in bits 6-0 |
 
@@ -587,7 +587,7 @@ VIA2 Connections:
 ### VIA2 Register Summary
 
 | Address | Register | Purpose on SXB |
-|---------|----------|----------------|
+| ------- | -------- | -------------- |
 | $7FE0 | ORB/IRB | USB control signals |
 | $7FE1 | ORA/IRA | USB data bus |
 | $7FE2 | DDRB | USB control direction |
@@ -944,7 +944,7 @@ But if “no scan” means **the CPU isn’t scanning**, then yes: let your 7493
 Key points about the W65C22 VIA:
 
 | Feature | Description |
-|---------|-------------|
+| ------- | ----------- |
 | **Ports** | Two 8-bit bidirectional I/O ports (A and B) |
 | **DDR** | Each pin individually configurable input/output |
 | **Timer 1** | 16-bit, one-shot or free-running, optional PB7 output |

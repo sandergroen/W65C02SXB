@@ -43,7 +43,7 @@ Before diving in, you should understand:
 Flash memory is a type of **non-volatile** storage - it keeps its data even when power is off. The SST39SF040 on the W65C02SXB is a:
 
 | Feature | Value |
-|---------|-------|
+| ------- | ----- |
 | Capacity | 512 Kbit (64KB) × 8 = 4 Mbit total |
 | Organization | 524,288 bytes (512KB) |
 | **On SXB** | 128KB used (only 1 Mbit wired) |
@@ -53,7 +53,7 @@ Flash memory is a type of **non-volatile** storage - it keeps its data even when
 ### How Flash Differs from RAM
 
 | Feature | RAM | Flash |
-|---------|-----|-------|
+| ------- | --- | ----- |
 | Read | Instant | Instant |
 | Write | Instant | Requires command sequence |
 | Erase | N/A (just overwrite) | Required before programming |
@@ -96,7 +96,7 @@ SDP requires a specific "unlock sequence" before any program or erase operation.
 Two special addresses are used for commands:
 
 | Address (Flash) | Address (CPU, Bank 0) | Purpose |
-|-----------------|----------------------|---------|
+| --------------- | --------------------- | ------- |
 | $5555 | $D555 | Command address 1 |
 | $2AAA | $AAAA | Command address 2 |
 
@@ -118,7 +118,7 @@ Actually, with the SST chip wired on the SXB:
 ### Command Summary
 
 | Operation | Sequence |
-|-----------|----------|
+| --------- | -------- |
 | Byte Program | $AA→$5555, $55→$2AAA, $A0→$5555, Data→Addr |
 | Sector Erase | $AA→$5555, $55→$2AAA, $80→$5555, $AA→$5555, $55→$2AAA, $30→Sector |
 | Chip Erase | $AA→$5555, $55→$2AAA, $80→$5555, $AA→$5555, $55→$2AAA, $10→$5555 |
@@ -212,7 +212,7 @@ FLASH_PROGRAM_BYTE:
 ### Programming Time
 
 | Parameter | Min | Typ | Max |
-|-----------|-----|-----|-----|
+| --------- | --- | --- | --- |
 | Byte Program | - | 14µs | 20µs |
 
 At 8MHz, that's about 160 CPU cycles - very fast!
@@ -328,7 +328,7 @@ FLASH_ERASE_SECTOR:
 ### Erase Time
 
 | Parameter | Min | Typ | Max |
-|-----------|-----|-----|-----|
+| --------- | --- | --- | --- |
 | Sector Erase | - | 25ms | 50ms |
 
 At 8MHz, that's **200,000 to 400,000** CPU cycles! This is why the firmware must wait.
@@ -391,7 +391,7 @@ FLASH_ERASE_CHIP:
 ### Chip Erase Time
 
 | Parameter | Min | Typ | Max |
-|-----------|-----|-----|-----|
+| --------- | --- | --- | --- |
 | Chip Erase | - | 100ms | 200ms |
 
 That's up to **1.6 million** CPU cycles at 8MHz!
@@ -716,7 +716,7 @@ Before programming Flash:
 Key points about Flash programming:
 
 | Concept | Detail |
-|---------|--------|
+| ------- | ------ |
 | **Chip** | SST39SF040 (128KB used on SXB) |
 | **Sector size** | 4KB (smallest erasable unit) |
 | **Erase state** | All bytes = $FF after erase |

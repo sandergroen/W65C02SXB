@@ -247,8 +247,8 @@ enhancement. The W65C02SXB uses the W65C02S, so this mode is available.
 | Zero Page         | `LDA $10`    | 2     | 3      | $0010                    |
 | Zero Page,X       | `LDA $10,X`  | 2     | 4      | $0010 + X (wraps in ZP)  |
 | Zero Page,Y       | `LDX $10,Y`  | 2     | 4      | $0010 + Y (wraps in ZP)  |
-| (Indirect,X)      | `LDA ($10,X)`| 2     | 6      | Pointer at ($10+X)       |
-| (Indirect),Y      | `LDA ($10),Y`| 2     | 5+     | Pointer at $10, plus Y   |
+| (Indirect,X)      | `LDA ($10,X)` | 2     | 6      | Pointer at ($10+X)       |
+| (Indirect),Y      | `LDA ($10),Y` | 2     | 5+     | Pointer at $10, plus Y   |
 | (Indirect)        | `LDA ($10)`  | 2     | 5      | Pointer at $10 (65C02)   |
 
 ---

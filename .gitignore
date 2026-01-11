@@ -8,3 +8,4 @@ sxb.bin
 *~
 .DS_Store
 webide/*.py
+.markdownlint.json

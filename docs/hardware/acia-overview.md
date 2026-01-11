@@ -55,7 +55,7 @@ Before diving into the ACIA, let's understand serial communication:
 ### Key Concepts
 
 | Term | Description |
-|------|-------------|
+| ------ | ------------- |
 | **Baud Rate** | Speed in bits per second (e.g., 9600, 19200, 115200) |
 | **Data Bits** | Bits per character (typically 7 or 8) |
 | **Parity** | Error checking bit (None, Even, Odd) |
@@ -95,12 +95,12 @@ A common configuration is **8N1**: 8 data bits, No parity, 1 stop bit.
 
 The ACIA has just 4 registers:
 
-| Address | Register | Read Function   | Write Function   |
-|---------|----------|-----------------|------------------|
-| $7F80   | DATA     | Receive Data    | Transmit Data    |
-| $7F81   | SR       | Status Register | Reset ACIA       |
-| $7F82   | CMD      | —               | Command Register |
-| $7F83   | CR       | —               | Control Register |
+| Address | Register | Read Function | Write Function |
+| ------- | -------- | ------------- | -------------- |
+| $7F80 | DATA | Receive Data | Transmit Data |
+| $7F81 | SR | Status Register | Reset ACIA |
+| $7F82 | CMD | — | Command Register |
+| $7F83 | CR | — | Control Register |
 
 ### Address Definitions
 
@@ -205,7 +205,7 @@ The Command Register controls transmitter/receiver operation:
 ### Common Command Settings
 
 | Setting | Value | Description |
-|---------|-------|-------------|
+| ------- | ----- | ----------- |
 | 8N1, no IRQ | $00 | Basic operation, no interrupts |
 | 8N1, RX IRQ | $09 | Receive interrupt enabled, DTR active |
 | 8N1, TX IRQ | $05 | Transmit interrupt enabled, DTR active |
@@ -250,7 +250,7 @@ The Control Register sets baud rate and data format:
 With a 1.8432 MHz crystal (common for ACIA):
 
 | Bits 3-0 | Baud Rate |
-|----------|-----------|
+| ---------- | ----------- |
 | 0000 | 16× external clock |
 | 0001 | 50 |
 | 0010 | 75 |
@@ -703,7 +703,7 @@ ACIA_SEND_BYTE_SAFE:
 ## Summary
 
 | Register | Address | Purpose |
-|----------|---------|---------|
+| ---------- | --------- | --------- |
 | DATA | $7F80 | Transmit/Receive data |
 | SR | $7F81 | Status (read) / Reset (write) |
 | CMD | $7F82 | Command settings |
@@ -712,7 +712,7 @@ ACIA_SEND_BYTE_SAFE:
 ### Status Bits Quick Reference
 
 | Bit | Name | Meaning |
-|-----|------|---------|
+| ----- | ------ | --------- |
 | 7 | IRQ | Interrupt pending |
 | 4 | TDRE | Ready to transmit |
 | 3 | RDRF | Data received |

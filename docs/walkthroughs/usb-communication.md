@@ -2,21 +2,27 @@
 
 ## Introduction
 
-Understanding how the firmware sends and receives data over USB is **key** to understanding everything the W65C02SXB does. The monitor interface, file uploads, debugging - it all goes through USB.
+Understanding how the firmware sends and receives data over USB is **key**
+to understanding everything the W65C02SXB does. The monitor interface, file
+uploads, debugging - it all goes through USB.
 
-But here's a surprise: the USB communication is **NOT serial/UART**! Instead, the board uses an **FT245RL USB FIFO** chip. Think of it as a simple mailbox system:
+But here's a surprise: the USB communication is **NOT serial/UART**! Instead,
+the board uses an **FT245RL USB FIFO** chip. Think of it as a simple mailbox
+system:
 
 - **Sending**: Put a byte in the outbox, signal "I have mail!"
 - **Receiving**: Check if there's mail, pick it up from the inbox
 
-In this walkthrough, we'll examine the exact routines the firmware uses for USB communication.
+In this walkthrough, we'll examine the exact routines the firmware uses for
+USB communication.
 
 ## Prerequisites
 
 Before diving in, make sure you understand:
 
 - [65C02 Registers](../concepts/registers.md) - especially A and X
-- [Memory-Mapped I/O](../concepts/memory-mapped-io.md) - how hardware appears as memory addresses
+- [Memory-Mapped I/O](../concepts/memory-mapped-io.md) - how hardware
+  appears as memory addresses
 - [VIA Overview](../hardware/via-overview.md) - basic VIA register concepts
 
 ---
@@ -28,40 +34,35 @@ Before diving in, make sure you understand:
 The FT245RL is connected to **VIA2** (base address $7FE0):
 
 ```text
-                     ┌──────────────┐
-   USB Cable ───────►│   FT245RL    │
-      (PC)           │   USB FIFO   │
-                     └──────┬───────┘
-                            │
-         ┌──────────────────┴──────────────────┐
-         │                                      │
-         ▼                                      ▼
-┌─────────────────┐                  ┌─────────────────┐
-│   VIA2 Port A   │                  │   VIA2 Port B   │
-│     $7FE1       │                  │     $7FE0       │
-│                 │                  │                 │
-│   D0-D7 Data    │                  │  Control Lines  │
-│   (8-bit bus)   │                  │                 │
-└─────────────────┘                  └─────────────────┘
+USB cable (PC)
+        |
+        v
+┌───────────┐
+│  FT245RL  │
+│ USB FIFO  │
+└─────┬─────┘
+                        |
+                        +--> VIA2 Port A ($7FE1): D0-D7 data bus
+                        +--> VIA2 Port B ($7FE0): control lines
 ```
 
 ### VIA2 Port B Control Signals ($7FE0)
 
-| Bit | Signal | Direction | Meaning when LOW |
-|-----|--------|-----------|------------------|
-| 0 | TXE# | Input | FT245 ready to accept data |
-| 1 | RXF# | Input | FT245 has data available |
-| 2 | WR | Output | Write strobe (pulse HIGH to send) |
-| 3 | RD# | Output | Read strobe (hold LOW to read) |
+| Bit | Signal | Direction | Meaning when LOW                  |
+| --- | ------ | --------- | --------------------------------- |
+| 0   | TXE#   | Input     | FT245 ready to accept data        |
+| 1   | RXF#   | Input     | FT245 has data available          |
+| 2   | WR     | Output    | Write strobe (pulse HIGH to send) |
+| 3   | RD#    | Output    | Read strobe (hold LOW to read)    |
 
 The `#` symbol means "active low" - the signal is activated when it's 0, not 1.
 
 ### VIA2 Data Direction Registers
 
-| Address | Register | Function |
-|---------|----------|----------|
-| $7FE2 | DDRB | Port B direction (control signals) |
-| $7FE3 | DDRA | Port A direction (data bus) |
+| Address | Register | Function                           |
+| ------- | -------- | ---------------------------------- |
+| $7FE2   | DDRB     | Port B direction (control signals) |
+| $7FE3   | DDRA     | Port A direction (data bus)        |
 
 - Bit = 0 → Input
 - Bit = 1 → Output
@@ -70,12 +71,13 @@ The `#` symbol means "active low" - the signal is activated when it's 0, not 1.
 
 ## The Core Routines
 
-The firmware has two essential USB routines, located in the code around $84CB and $84F0:
+The firmware has two essential USB routines, located in the code around $84CB and
+$84F0:
 
-| Routine | Address | Function |
-|---------|---------|----------|
-| USB_RECEIVE_BYTE | $84CB | Wait for and receive one byte |
-| USB_SEND_BYTE | $84F0 | Send one byte |
+| Routine          | Address | Function                      |
+| ---------------  | ------- | ----------------------------- |
+| USB_RECEIVE_BYTE | $84CB   | Wait for and receive one byte |
+| USB_SEND_BYTE    | $84F0   | Send one byte                 |
 
 Let's examine each in detail!
 
@@ -145,7 +147,8 @@ USB_RECEIVE_BYTE:
         sta     VIA2_DDRA       ; DDRA = $00
 ```
 
-Before reading, we ensure the data bus is set as **input**. Setting all DDRA bits to 0 means all 8 data lines are inputs.
+Before reading, we ensure the data bus is set as **input**.
+Setting all DDRA bits to 0 means all 8 data lines are inputs.
 
 ```text
 VIA2_DDRA ($7FE3):
@@ -170,13 +173,20 @@ This is a **polling loop**. The `BIT` instruction tests if bit 1 (RXF#) is set:
 - If RXF# = 0 → Data ready!
 
 ```text
-          RXF# = 1                    RXF# = 0
-     ┌─────────────┐             ┌─────────────┐
-     │ No data yet │───loop───►  │ Data ready! │
-     └─────────────┘             └──────┬──────┘
-                                        │
-                                        ▼
-                                   Continue...
+RXF# = 1 (no data)
+┌─────────────┐
+│ No data yet │
+└─────────────┘
+                        |
+                loop
+                        v
+RXF# = 0 (data ready)
+┌─────────────┐
+│ Data ready! │
+└──────┬──────┘
+                         |
+                         v
+        Continue...
 ```
 
 ---
@@ -193,10 +203,10 @@ This is a **polling loop**. The `BIT` instruction tests if bit 1 (RXF#) is set:
 
 This is careful bit manipulation to toggle only RD# while preserving other bits:
 
-| Operation | Bit 3 | Meaning |
-|-----------|-------|---------|
-| `ORA #$08` | 1 | RD# HIGH (inactive) |
-| `AND #$F7` | 0 | RD# LOW (active) |
+| Operation  | Bit 3 | Meaning             |
+| ---------- | ----- | ------------------- |
+| `ORA #$08` | 1     | RD# HIGH (inactive) |
+| `AND #$F7` | 0     | RD# LOW (active)    |
 
 The FT245 sees RD# go low and puts data on the bus.
 
@@ -213,7 +223,9 @@ The FT245 sees RD# go low and puts data on the bus.
         lda     VIA2_ORA        ; Read the byte!
 ```
 
-The `NOP` instructions give the FT245 time to put valid data on the bus. At 8MHz, each NOP takes 2 cycles = 0.25µs. Four NOPs = 1µs, which is plenty of time.
+The `NOP` instructions give the FT245 time to put valid data on the bus.
+At 8MHz, each NOP takes 2 cycles = 0.25µs. Four NOPs = 1µs, which is plenty
+of time.
 
 Then we simply read Port A - the data byte is now in the Accumulator!
 
@@ -226,24 +238,18 @@ Then we simply read Port A - the data byte is now in the Accumulator!
         rts                     ; Return with byte in A
 ```
 
-We saved the "RD# high" state in X earlier. Now we restore it to complete the read cycle.
+We saved the "RD# high" state in X earlier.
+Now we restore it to complete the read cycle.
 
 ### Timing Diagram
 
 ```text
-         ┌───────────────────────────────────────────────┐
-RXF#  ───┘                                               └──── (low=data ready)
-
-                          ┌─────────────────┐
-RD#   ────────────────────┘                 └───────────────── (low=reading)
-
-              stable      ╔═════════════════╗
-DATA  ───────────────────╢     VALID DATA   ╟───────────────── 
-                          ╚═════════════════╝
-                                    ▲
-                                    │
-                              LDA VIA2_ORA
-                              (read here)
+RXF#  ____\______________________/____  (low = data ready)
+RD#   ____________\______/____________  (low = reading)
+DATA  -----------[  VALID DATA  ]-----
+                          ^
+                          |
+                   LDA VIA2_ORA
 ```
 
 ---
@@ -317,7 +323,8 @@ USB_SEND_BYTE:
         sta     VIA2_ORA        ; Write data to latch
 ```
 
-We write the data byte to Port A's latch *before* setting it as output. This prevents glitches.
+We write the data byte to Port A's latch *before* setting it as output.
+This prevents glitches.
 
 ---
 
@@ -352,7 +359,8 @@ Similar to receive - we poll until the FT245 is ready to accept data.
         stx     VIA2_ORB        ; WR goes LOW
 ```
 
-The WR signal is pulsed HIGH then LOW. The data is latched by the FT245 on the falling edge.
+The WR signal is pulsed HIGH then LOW.
+The data is latched by the FT245 on the falling edge.
 
 ---
 
@@ -364,13 +372,14 @@ The WR signal is pulsed HIGH then LOW. The data is latched by the FT245 on the f
         rts
 ```
 
-After sending, Port A is returned to input mode - ready for the next receive operation.
+After sending, Port A is returned to input mode - ready for the next receive
+operation.
 
 ### Send Timing Diagram
 
 ```text
               ┌─────────────────┐
-TXE#  ────────┘                 └────────────────────────────── (low=ready)
+TXE#  ────────┘                 └───────────────────────────── (low=ready)
 
                     ┌───────────────────┐
 WR    ──────────────┘                   └──────────────────────
@@ -390,7 +399,8 @@ DATA  ────────╢              VALID DATA                       
 
 ### Example: Sending a String
 
-The firmware uses these routines to send text to the PC. Here's a conceptual example:
+The firmware uses these routines to send text to the PC.
+Here's a conceptual example:
 
 ```asm
 ;===============================================================================
@@ -475,10 +485,10 @@ COMMAND_LOOP:
 
 ## Summary
 
-| Routine | Address | Direction | Waits For |
-|---------|---------|-----------|-----------|
-| USB_RECEIVE_BYTE | $84CB | PC → Board | RXF# low |
-| USB_SEND_BYTE | $84F0 | Board → PC | TXE# low |
+| Routine          | Address | Direction  | Waits For |
+| ---------------  | ------- | ---------- | --------- |
+| USB_RECEIVE_BYTE | $84CB   | PC → Board | RXF# low  |
+| USB_SEND_BYTE    | $84F0   | Board → PC | TXE# low  |
 
 ### Key Points
 
@@ -493,7 +503,8 @@ COMMAND_LOOP:
 ## Next Steps
 
 - Study the [USB FIFO Protocol](../hardware/usb-fifo.md) for more hardware details
-- Explore [Monitor Commands](../architecture/monitor-commands.md) to see how these routines are used
+- Explore [Monitor Commands](../architecture/monitor-commands.md) to see how these
+        routines are used
 - Read about [ROM Banking](../hardware/rom-banking.md) - also controlled via VIA2!
 
 ---
@@ -506,4 +517,5 @@ Look at the firmware code and find:
 2. What is the first byte sent after reset?
 3. Can you find a routine that sends multiple bytes in a row?
 
-*Hint: Search for `20 F0 84` in the code_bytes.s - that's `JSR $84F0`!*
+*Hint: Search for `20 F0 84` in [src/code_remainder.s](../../src/code_remainder.s)
+— that's `JSR $84F0` (USB send)!*
